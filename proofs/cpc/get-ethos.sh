@@ -1,7 +1,9 @@
 #!/bin/sh
 # get-ethos.sh DIR: downloads and builds Ethos, and cvc5's CPC signature, at the
 # commits pinned below, into DIR: DIR/ethos/build/src/ethos and
-# DIR/cpc/Cpc.eo. Needs cmake, a C++ compiler and GMP (libgmp-dev).
+# DIR/cpc/Cpc.eo. Needs cmake, a C++ compiler and GMP (libgmp-dev). It prints
+# only their paths, as `ETHOS=…` and `CPC=…` lines (CI appends them to
+# $GITHUB_ENV); the build's output goes to stderr.
 #
 # The pins move together: CVC5 is a cvc5 commit, and ETHOS the Ethos commit its
 # contrib/get-ethos-checker names.
@@ -15,7 +17,7 @@ if [ ! -x ethos/build/src/ethos ]; then
   git init -q ethos
   git -C ethos fetch -q --depth 1 https://github.com/cvc5/ethos "$ETHOS"
   git -C ethos checkout -q FETCH_HEAD
-  (cd ethos && ./configure.sh release && cd build && make -j"$(nproc)")
+  (cd ethos && ./configure.sh release && cd build && make -j"$(nproc)") >&2
 fi
 if [ ! -f cpc/Cpc.eo ]; then
   rm -rf cpc cvc5
