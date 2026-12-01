@@ -760,6 +760,72 @@ theorem bvOk_sound (hD : ∀ d ∈ SP.defs, d.Holds SP.sig Ms) {i : Nat} {n : SN
         rw [List.all_eq_true, decide_eq_true_iff, pairwiseP_map, pairwiseP_allPairs]
         simp
       · cases hb
+  | idiv a b =>
+    have hai := children_lt hw hn a (by simp [SNode.children])
+    have hbi := children_lt hw hn b (by simp [SNode.children])
+    simp only [Tab.at_eq, Tab.at_eq, Surf.nodeTyped, Bool.and_eq_true] at hty
+    obtain ⟨k, hk⟩ := v_int hM hw ht (a := a) (by omega) (by simpa [SProblem.isInt, SProblem.sort] using hty.1.2)
+    obtain ⟨kb, hkb⟩ := v_int hM hw ht (a := b) (by omega) (by simpa [SProblem.isInt, SProblem.sort] using hty.2)
+    have ea := ih a hai
+    rw [hk, enc_num] at ea
+    have la := lin_ev hwP (ih a hai)
+    rw [hk, toR_num] at la
+    have lb := lin_ev hwP (ih b hbi)
+    rw [hkb, toR_num] at lb
+    simp only [Surf.evalNode, surf_get_values, hk, hkb, intOf_num] at hv
+    simp only [Tab.at_eq, Trace.bvOk, hn] at hb
+    split at hb
+    · rename_i n hcn
+      have e := constOf_eval hcn (fun u => (ρ u).toR)
+      rw [lb] at e
+      have e' := cast_inj e
+      subst e'
+      simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hb
+      obtain ⟨hn0, hb⟩ := hb
+      rw [hv, if_neg hn0, enc_num]
+      split at hb
+      · rename_i ca hca
+        have e := constOf_eval hca (fun u => (ρ u).toR)
+        rw [la] at e
+        have e' := cast_inj e
+        subst e'
+        exact Low.val_num hwP (by simpa using hb)
+      · rw [sym_val hwP hG (beq_iff_eq.mp hb)]
+        simp only [Rule.ival, ea, intOf_num]
+    · cases hb
+  | imod a b =>
+    have hai := children_lt hw hn a (by simp [SNode.children])
+    have hbi := children_lt hw hn b (by simp [SNode.children])
+    simp only [Tab.at_eq, Tab.at_eq, Surf.nodeTyped, Bool.and_eq_true] at hty
+    obtain ⟨k, hk⟩ := v_int hM hw ht (a := a) (by omega) (by simpa [SProblem.isInt, SProblem.sort] using hty.1.2)
+    obtain ⟨kb, hkb⟩ := v_int hM hw ht (a := b) (by omega) (by simpa [SProblem.isInt, SProblem.sort] using hty.2)
+    have ea := ih a hai
+    rw [hk, enc_num] at ea
+    have la := lin_ev hwP (ih a hai)
+    rw [hk, toR_num] at la
+    have lb := lin_ev hwP (ih b hbi)
+    rw [hkb, toR_num] at lb
+    simp only [Surf.evalNode, surf_get_values, hk, hkb, intOf_num] at hv
+    simp only [Tab.at_eq, Trace.bvOk, hn] at hb
+    split at hb
+    · rename_i n hcn
+      have e := constOf_eval hcn (fun u => (ρ u).toR)
+      rw [lb] at e
+      have e' := cast_inj e
+      subst e'
+      simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hb
+      obtain ⟨hn0, hb⟩ := hb
+      rw [hv, if_neg hn0, enc_num]
+      split at hb
+      · rename_i ca hca
+        have e := constOf_eval hca (fun u => (ρ u).toR)
+        rw [la] at e
+        have e' := cast_inj e
+        subst e'
+        exact Low.val_num hwP (by simpa using hb)
+      · rw [sym_val hwP hG (beq_iff_eq.mp hb)]
+        simp only [Rule.ival, ea, intOf_num]
+    · cases hb
   | _ => exact realOk_sound hM hw ht hwP htP hG hML hrng hD hn hl (by simpa only [Tab.at_eq, Trace.bvOk, hn] using hb) ih
 
 end

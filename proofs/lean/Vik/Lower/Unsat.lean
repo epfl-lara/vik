@@ -351,6 +351,8 @@ theorem expect_sound (hwP : Low.wellFormed P.nodes = true) {i : Nat} {n : SNode}
   | bvcmp op w a b => exact bvcmp_sound hM hw ht hwP hn h ih
   | bvbin op w a b => simp only [Tab.at_eq, expect, hn] at h; cases h
   | int2bv w a => simp only [Tab.at_eq, expect, hn] at h; cases h
+  | idiv a b => simp only [Tab.at_eq, expect, hn] at h; cases h
+  | imod a b => simp only [Tab.at_eq, expect, hn] at h; cases h
   | rat _ _ | div _ | toReal _ | toInt _ | isInt _ | letIn _ _ | bound _ => simp only [Tab.at_eq, expect, hn] at h; cases h
   | le as =>
     simp only [Tab.at_eq, expect, hn, Option.some.injEq] at h; subst h

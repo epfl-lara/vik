@@ -273,6 +273,12 @@ final class LoweringCheck:
         val atoms = ks.map(b => Ge(b, Num(1))).toIndexedSeq
         for (f, b) <- atoms.zip(ks) do bitConstants(f) = b
         knownBitsOf((t, w)) = atoms
+      case ("quotient", List(t: Term, n: BigInt), Nil) =>
+        arity(2)
+        if n.signum == 0 then fail("quotient by zero")
+        declare(ks(0), "Int")
+        int(ks(1), 0, n.abs - 1)
+        facts += IntEq(t, Term.linear(List((n, ks(0)), (BigInt(1), ks(1)))))
       case ("int2bv", List(t: Term, w: Int), Nil) =>
         arity(2)
         int(ks(0), 0, modulus(w) - 1)
@@ -579,6 +585,20 @@ final class LoweringCheck:
           case None => rationalProduct(divisor._2, divisor._1, numerator)
       }
     case ArithOp.ToReal => term(args.head, env)
+    case ArithOp.IntDiv | ArithOp.Mod =>
+      // By a nonzero numeral, as the lowering takes them; the Lean surface has the binary ones.
+      if args.length != 2 then fail(s"no proof yet: ${op.name} of more than two arguments")
+      val n = term(args(1), env) match
+        case Num(n) if n.signum != 0 => n
+        case _ => fail(s"no proof yet: ${op.name} by other than a nonzero numeral")
+      val (q, r) = term(args.head, env) match
+        case Num(v) =>
+          val r = v.mod(n.abs)
+          (Num((v - r) / n), Num(r))
+        case t =>
+          val List(q, r) = use("quotient", List(t, n)): @unchecked
+          (q, r)
+      if op == ArithOp.Mod then r else q
     case ArithOp.ToInt =>
       val r = term(args.head, env)
       literalValue(r) match
@@ -1157,6 +1177,8 @@ final class LoweringCheck:
             case ArithOp.Div => made(s".div ${list(as)}")
             case ArithOp.ToReal => made(s".toReal ${as.head}")
             case ArithOp.ToInt => made(s".toInt ${as.head}")
+            case ArithOp.IntDiv if as.length == 2 => made(s".idiv ${as(0)} ${as(1)}")
+            case ArithOp.Mod => made(s".imod ${as(0)} ${as(1)}")
             case _ => fail(s"no proof yet: ${op.name}")
         case s2.Term.BvApp(op, args) => bvNode(op, args, ctx, made)
         case s2.Term.Select(a, i) =>
@@ -1323,6 +1345,7 @@ final class LoweringCheck:
         case ("divide", List(v: Term, d: BigInt, qmax: BigInt), _) => Divide(v, d, qmax)
         case ("sdivide", List(t: Term, w: Int, d: BigInt, floor: Boolean), _) => SDivide(t, w, d, floor)
         case ("int2bv", List(t: Term, w: Int), _) => Int2Bv(t, w)
+        case ("quotient", List(t: Term, n: BigInt), _) => Quotient(t, n)
         case ("smodz", List(a: Term, c: BigInt, w: Int), _) => SModZ(a, c, w)
         case ("bits", List(t: Term, w: Int), _) => Bits(t, w)
         case ("udiv", _, List(a: Term, b: Term, w: Int)) => UDiv(a, b, w)

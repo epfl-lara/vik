@@ -659,6 +659,18 @@ theorem ruleIv_sound (node : Nat → Option (Int × Int)) (hnode : ∀ x q, node
   | udiv a b w =>
     simp only [Rule.iv, Option.some.injEq] at h; subst h
     cases j <;> exact emod_bounds _ (two_pow_pos w)
+  | quotient t n =>
+    cases j with
+    | zero => simp only [Rule.iv] at h; cases h
+    | succ j =>
+      simp only [Rule.iv] at h
+      split at h
+      · rename_i hn
+        simp only [Option.some.injEq] at h; subst h
+        have hn' : n ≠ 0 := by simpa using hn
+        simp only [Rule.ival]
+        exact ⟨Int.emod_nonneg _ hn', by have := Int.emod_lt (intOf (ρ t)) hn'; omega⟩
+      · cases h
 
 include hwP in
 /-- The value of a rule symbol is within the interval its arguments give. -/
@@ -704,6 +716,19 @@ theorem fixedIv_sound (node : Nat → Option (Int × Int)) (hnode : ∀ x q, nod
   | udiv a b w =>
     simp only [Rule.fixedIv, Option.some.injEq] at h; subst h
     cases j <;> exact emod_bounds _ (two_pow_pos w)
+  | quotient t n =>
+    match j, h with
+    | 1, h =>
+      simp only [Rule.fixedIv] at h
+      split at h
+      · rename_i hn
+        simp only [Option.some.injEq] at h; subst h
+        have hn' : n ≠ 0 := by simpa using hn
+        simp only [Rule.ival]
+        exact ⟨Int.emod_nonneg _ hn', by have := Int.emod_lt (intOf (ρ t)) hn'; omega⟩
+      · cases h
+    | 0, h => simp only [Rule.fixedIv] at h; cases h
+    | j + 2, h => simp only [Rule.fixedIv] at h; cases h
   | _ => simp only [Rule.fixedIv] at h; cases h
 
 include hwP hG in
@@ -974,6 +999,22 @@ theorem ruleFacts_truth (hex : ExactSpec SP P tr Ms) {r : Rule} {aux : Nat} {fs 
     rcases hs with hs | rfl
     · exact intS_holds MI ρ e0 r0 r1 s hs
     · refine eqI_holds MI ρ (ev_same_num MI ρ eK) (ev_num2' MI ρ e0 e1 1 (2 ^ w) 0 rfl rfl) ?_
+      grind
+  | quotient t n =>
+    simp only [Trace.ruleOk, Bool.and_eq_true, bne_iff_ne, ne_eq] at hok
+    obtain ⟨hti, hn⟩ := hok
+    have ha := args 0 (by simp [Rule.nsyms])
+    obtain ⟨K, eK⟩ := val_int hwP htP hML hrng (ha t (by simp [Rule.args])) hti
+    have r0 := Int.emod_nonneg K hn
+    have r1 := Int.emod_lt K hn
+    have hid := Int.mul_ediv_add_emod K n
+    have eq := (sym 0 (by simp [Rule.nsyms])).2
+    have er := (sym 1 (by simp [Rule.nsyms])).2
+    simp only [Rule.ival, eK, intOf_num] at eq er
+    simp only [Rule.facts, List.mem_append, List.mem_singleton] at hs
+    rcases hs with hs | rfl
+    · exact intS_holds MI ρ er r0 (by omega) s hs
+    · refine eqI_holds MI ρ (ev_same_num MI ρ eK) (ev_num2' MI ρ eq er n 1 0 rfl rfl) ?_
       grind
   | smodz a c w =>
     simp only [Trace.ruleOk, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at hok
