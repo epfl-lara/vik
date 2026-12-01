@@ -1,7 +1,7 @@
 package io.bovel.vik
 
 import scala.collection.immutable.ArraySeq
-import scala.collection.mutable.{ArrayBuffer, HashMap, HashSet}
+import scala.collection.mutable.{ArrayBuffer, HashMap, HashSet, LinkedHashMap}
 import scala.util.boundary
 import scala.util.boundary.break
 
@@ -26,7 +26,7 @@ import io.bovel.lia
  *  two stores, which the search needs from the start, are the exception (see
  *  `Encoder.pairStores`).
  */
-final class Solver(val simplify: Boolean = true):
+final class Solver(val simplify: Boolean = true, val proofs: Boolean = false):
   enum Result:
     case Sat
     case Unsat
@@ -69,6 +69,13 @@ final class Solver(val simplify: Boolean = true):
    */
   private var eliminated: Map[String, Term] = Map.empty
   private var dirty = false
+
+  /** With proofs: the simplifications of the first batch among the encoder's
+   *  inputs, and for each, its assertion and the eliminations under it (see
+   *  [[Simplifier.traced]]); `None` when one has no proof, which leaves the
+   *  search as it is and the proof out.
+   */
+  private var simplified: Option[Map[Formula, (Formula, List[(Formula, Simplifier.Eliminations)])]] = Some(Map.empty)
 
   /** The declared function symbols (argument sorts, result sort) and datatypes.
    *  Declarations are optional for uninterpreted functions and integers, and
@@ -285,6 +292,35 @@ final class Solver(val simplify: Boolean = true):
     val e = encoder
     if e != null then e.lastModel = null
 
+  /** The clausal proof of the last [[solve]]'s `Unsat`, when the solver was
+   *  made with `proofs`: over the variables of the SAT search, with the theory
+   *  lemmas taken on trust (see [[cdclt.Proof]]).
+   */
+  def proof: Option[cdclt.Proof] = proved.map(_ => encoder.nn.proof.nn)
+
+  /** Checks the [[proof]] of the last `Unsat` (see `Encoder.checkProof`):
+   *  `None` when it holds.
+   */
+  def checkProof(): Option[String] =
+    if proved.nonEmpty && simplified.isEmpty then Some("a simplification without a proof")
+    else proved.flatMap((in, as) => encoder.nn.checkProof(in.toSet, as.toSet))
+
+  /** The certificate of the [[proof]] of the last `Unsat`, the S-expression
+   *  that `proofs/lean` checks (see [[ProofExport]]), or why it cannot be
+   *  written.
+   */
+  def certificate(surface: Option[ProofExport.Surface] = None): Either[String, String] = (proved, simplified) match
+    case (None, _) => Left("no proof")
+    case (_, None) => Left("a simplification without a proof")
+    case (Some((in, as)), Some(simplifications)) => encoder.nn.certificate(in, simplifications, as, surface)
+
+  /** What the [[proof]] of the last `Unsat` refutes, taken at that solve: the
+   *  assertions of the first level, and the variables of the literals assumed
+   *  (the selectors of the other levels, the activations of the named
+   *  assertions); `None` when the last solve did not answer `Unsat`.
+   */
+  private var proved: Option[(List[Formula], List[cdclt.Var])] = None
+
   /** The model of the last [[solve]]'s `Sat`, or `None` after any other answer:
    *  values for the constants, a finite graph per declared function (see
    *  [[Model]]).
@@ -344,6 +380,7 @@ final class Solver(val simplify: Boolean = true):
     bigWordsStart = lia.Rational.bigWords
     overflowsStart = lia.Rational.overflows
     solving = true
+    proved = None
     try decide(counted)
     catch
       case Encoder.Stopped =>
@@ -404,6 +441,41 @@ final class Solver(val simplify: Boolean = true):
    */
   private var asked: () => Boolean = () => true
 
+  /** With proofs, simplifies the first batch as without, when each
+   *  simplification comes with its proof ([[Simplifier.implies]]), and encodes
+   *  the simplifications; whether it did.
+   */
+  /** The simplifications of `pairs` (each assertion with its simplification),
+   *  each with the conjunctions of the assertion that lost equalities (see
+   *  [[Simplifier.traced]]); `None` when one does not follow from its assertion
+   *  by [[Simplifier.implies]].
+   */
+  private def simplifications(
+      pairs: List[(Formula, Formula)],
+      hints: collection.Map[Formula, Simplifier.Eliminations]
+  ): Option[Map[Formula, (Formula, List[(Formula, Simplifier.Eliminations)])]] =
+    Option.when(pairs.forall((o, s) => o == s || Simplifier.implies(o, s, hints))) {
+      pairs.collect {
+        case (o, s) if o != s && s != Formula.True =>
+          // the conjunctions of `o` that lost equalities, each subformula visited once
+          val under = LinkedHashMap.empty[Formula, Simplifier.Eliminations]
+          val seen = HashSet.empty[Formula]
+          def walk(f: Formula): Unit = if seen.add(f) then
+            f match
+              case Formula.And(as) =>
+                hints.get(f).foreach(under(f) = _)
+                as.foreach(walk)
+              case Formula.Or(as) => as.foreach(walk)
+              case Formula.Implies(a, b) =>
+                walk(a); walk(b)
+              case Formula.Ite(c, a, b) =>
+                walk(c); walk(a); walk(b)
+              case _ => ()
+          walk(o)
+          s -> (o, under.toList)
+      }.toMap
+    }
+
   private def decide(keepGoing: () => Boolean): Result =
     if encoder == null || dirty then
       if encoder != null then encoder.nn.addCounts(retired)
@@ -414,7 +486,8 @@ final class Solver(val simplify: Boolean = true):
         maps,
         () => anyStore,
         () => asked(),
-        forgotten
+        forgotten,
+        proofs
       )
       encoder = e
       encoded.clear()
@@ -422,27 +495,30 @@ final class Solver(val simplify: Boolean = true):
       dirty = false
       selectors.clear()
       val constructors = datatypes.flatMap(_.constructors.map(_.name)).toSet
+      simplified = Some(Map.empty)
       // Each level's assertions in order, the facts of the declarations made in the level among them: a
       // fact before the assertions that came after its declaration. A level's place may have gone with a
       // `pop` since; its facts then come with the last level.
       val placed = facts.values.toList.groupBy(_.level min (levels.length - 1))
-      val simplified = levels.length == 1 && simplify
+      val simplifying = levels.length == 1 && simplify
       def encode(level: Int, assertions: List[Formula], selector: Lit | Null): Unit =
         var due = placed.getOrElse(level, Nil).sortBy(_.index)
         for (formula, i) <- assertions.zipWithIndex do
           while due.nonEmpty && due.head.index <= i do
             e.assert(due.head.formula, null)
             due = due.tail
-          if formula != Formula.True || !simplified then e.assert(formula, selector) // not one simplified away
+          if formula != Formula.True || !simplifying then // not one simplified away
+            e.assert(formula, selector)
         for fact <- due do e.assert(fact.formula, null)
-      if simplified then
+      if simplifying then
         // One level: the batch is the whole set, so the global simplification is sound to keep.
-        val (assertions, gone) =
+        val (pairs, gone, hints) =
           // The constants the maps' templates mention are never eliminated: the templates are left as they are.
           val kept = constructors ++ maps.values.flatMap(templateConstants)
-          Simplifier.simplifyEach(levels.head.toList, kept, named.head.map(_._2).toList, e.step)
+          Simplifier.traced(levels.head.toList, kept, named.head.map(_._2).toList, e.step)
         eliminated = gone
-        encode(0, assertions, null)
+        if proofs then simplified = simplifications(pairs, hints)
+        encode(0, pairs.map(_._2), null)
       else
         eliminated = Map.empty
         for (level, i) <- levels.zipWithIndex do
@@ -501,6 +577,7 @@ final class Solver(val simplify: Boolean = true):
               e.lastModel = null
               Result.Unknown(Reason.Model(failure))
       case cdclt.Solver.Result.Unsat =>
+        if proofs then proved = Some((e.inputs.toList, assumed.iterator.map(_.variable).toList.distinct.sorted))
         val core = e.core().toSet
         lastCore = activations.collect { case (name, a) if core(a) => name }
         Result.Unsat
@@ -552,6 +629,15 @@ object Solver:
   val loweredCost = 64L
 
 private object Encoder:
+  /** An array's base and the indices written by the surrounding stores. */
+  def storeWrites(array: Term): (Term, List[Term]) =
+    @annotation.tailrec
+    def collect(term: Term, indices: List[Term]): (Term, List[Term]) = term match
+      case Term.App(Term.Const(name), List(base, index, _)) if Names.isStore(name) =>
+        collect(base, index :: indices)
+      case _ => (term, indices)
+    collect(array, Nil)
+
   /** The sort of a term the declarations say nothing of: an undeclared
    *  constant, an application of one.
    */
@@ -574,6 +660,46 @@ private object Encoder:
   /** Thrown by [[Encoder.step]] when the solve's `keepGoing` says to stop. */
   object Stopped extends scala.util.control.ControlThrowable
 
+  /** Where a clause of the encoding comes from, for proofs (see
+   *  `Encoder.checkProof`):
+   *    - `Definition`: a clause of the definition of a variable by its formula
+   *      (Tseitin), `True`, or a Boolean term tied to its formula;
+   *    - `Assertion`: the clause of an asserted formula, possibly guarded by
+   *      the literal of a level or of a named assertion;
+   *    - `Retired`: a popped level's selector, false for good;
+   *    - `Exhaustive`: one of the testers of a datatype term holds;
+   *    - `SharedSplit`: two shared terms are equal, or one is below the other;
+   *    - `Numerals`: two numerals are equal or not;
+   *    - `Congruence`: arrays equal are equal at an index;
+   *    - `ReadOverWrite`: the array axioms of a store;
+   *    - `Extensionality`: two functions are equal or differ at fresh
+   *      `witnesses`;
+   *    - `WitnessRange`: a bit-vector witness index is in its range;
+   *    - `SortRange`: a term of a bit-vector sort is in its range;
+   *    - `SameBase`: arrays `f` and `g` made by stores from the same base are
+   *      equal or differ at one of the `indices` written.
+   */
+  enum Origin:
+    case Definition
+    case Assertion(formula: Formula)
+    case Retired
+    case Exhaustive(term: Term)
+    case SharedSplit
+    case Numerals
+    case Congruence
+    case ReadOverWrite
+    case Extensionality(witnesses: List[Term])
+    case WitnessRange(witness: Term, width: Int)
+    case SortRange(term: Term)
+    case SameBase(f: Term, g: Term, indices: List[Term])
+
+    /** An axiom of an array feature the proofs do not cover yet (see
+     *  [[Encoder.arrayLemmas]]): a constant array's or a map's read, the index
+     *  beyond the writes, the values of a listed sort. A proof that uses one is
+     *  refused.
+     */
+    case Uncovered(feature: String)
+
 private final class Encoder(
     declarations: HashMap[String, (List[Sort], Sort)],
     datatypes: List[Datatype],
@@ -581,7 +707,8 @@ private final class Encoder(
     maps: HashMap[String, Pointwise], // what each map of arrays holds at an index
     anyStore: () => Boolean, // the solver's flag, read at every array pass (see Solver.anyStore)
     keepGoing: () => Boolean, // of the solve under way (see Solver.solve)
-    forgotten: String => Boolean = _ => false // a declaration popped since this encoder was built
+    forgotten: String => Boolean = _ => false, // a declaration popped since this encoder was built
+    proofs: Boolean = false
 ):
   private var steps = 0L
 
@@ -754,19 +881,21 @@ private final class Encoder(
       // band `(c − 1, c)` and forces two shared terms less than one apart to be equal (issue 8).
       val below = if liaSolver.isInteger(x) then bound(x, c - 1, false) else bound(x, c, true)
       val above = bound(x, c, false)
-      clauses += Array(e, below, above.neg)
+      mean(below, Formula.Less(a, b))
+      mean(above, Formula.Le(a, b))
+      emit(Array(e, below, above.neg), Encoder.Origin.SharedSplit)
       if !late then liaAtoms(e.variable) = LiaTheory.Atom.Equal(x, c)
       else
-        clauses += Array(e.neg, above)
-        clauses += Array(e.neg, below.neg)
+        emit(Array(e.neg, above), Encoder.Origin.SharedSplit)
+        emit(Array(e.neg, below.neg), Encoder.Origin.SharedSplit)
       // Over the reals the two sides are bounds on the same constant, and `< c` implies `≤ c`: said
       // here, the search does not have to reach the theory to find that out.
-      if !liaSolver.isInteger(x) then clauses += Array(below.neg, above)
+      if !liaSolver.isInteger(x) then emit(Array(below.neg, above), Encoder.Origin.SharedSplit)
       guidedAtoms += below.variable
       guidedAtoms += above.variable
       anySharedAtom = true
     Term.linear(List((1, a), (-1, b))) match
-      case Term.Num(v) => clauses += Array(if v.signum == 0 then e else e.neg) // two numerals
+      case Term.Num(v) => emit(Array(if v.signum == 0 then e else e.neg), Encoder.Origin.Numerals) // two numerals
       case Term.Linear(terms, c) => equalOrApart(slack(terms), -c)
       case difference => equalOrApart(intVar(difference), 0)
 
@@ -798,7 +927,7 @@ private final class Encoder(
           val applied = Term.App(s, a.args)
           equated += ((a, applied))
           recordFunctionEqualities = false
-          clauses += Array(lit(Formula.Eq(a.fun, s)).neg, lit(Formula.Eq(a, applied)))
+          emit(Array(lit(Formula.Eq(a.fun, s)).neg, lit(Formula.Eq(a, applied))), Encoder.Origin.Congruence)
           recordFunctionEqualities = true
     // An application equated with an integer term is one, and conversely (for the final check).
     var changed = true
@@ -851,15 +980,6 @@ private final class Encoder(
 
   def introducedName(name: String): Boolean = introduced.contains(name)
 
-  /** An array's base and the indices written by the surrounding stores. */
-  private def storeWrites(array: Term): (Term, List[Term]) =
-    @annotation.tailrec
-    def collect(term: Term, indices: List[Term]): (Term, List[Term]) = term match
-      case Term.App(Term.Const(name), List(base, index, _)) if Names.isStore(name) =>
-        collect(base, index :: indices)
-      case _ => (term, indices)
-    collect(array, Nil)
-
   def assertExtensionality(): Unit = if anyFunctionEquality then
     val done = extensionalityDone // across solves: one witness pair per equality, ever
     var more = true
@@ -871,15 +991,14 @@ private final class Encoder(
           sortOf(f).arrow.orElse(sortOf(g).arrow) match
             case Some((params, _)) =>
               more = true
-              val (fBase, fWrites) = storeWrites(f)
-              val (gBase, gWrites) = storeWrites(g)
+              val (fBase, fWrites) = Encoder.storeWrites(f)
+              val (gBase, gWrites) = Encoder.storeWrites(g)
               if fBase == gBase then
                 // Arrays built from the same base can differ only at a written index. Using these
                 // indices keeps the new reads and sharing from growing with each fresh witness.
-                val differences = (fWrites ::: gWrites).distinct.map(i =>
-                  lit(Formula.Eq(selectTerm(f, i), selectTerm(g, i))).neg
-                )
-                clauses += (lit(eq) :: differences).toArray
+                val indices = (fWrites ::: gWrites).distinct
+                val differences = indices.map(i => lit(Formula.Eq(selectTerm(f, i), selectTerm(g, i))).neg)
+                emit((lit(eq) :: differences).toArray, Encoder.Origin.SameBase(f, g, indices))
               else
                 // A witness is a constant of the index sort like any other: of a range of the integers, it
                 // gets the range with its class, or two arrays over `(_ BitVec 1)` agreeing at both
@@ -889,7 +1008,10 @@ private final class Encoder(
                   introduced(name) = sort
                   Term.Const(name)
                 }
-                clauses += Array(lit(eq), lit(Formula.Eq(applyAll(f, witnesses), applyAll(g, witnesses))).neg)
+                emit(
+                  Array(lit(eq), lit(Formula.Eq(applyAll(f, witnesses), applyAll(g, witnesses))).neg),
+                  Encoder.Origin.Extensionality(witnesses)
+                )
             case _ => ()
 
   /** What a term's sort says of it, asserted once for every term the encoder
@@ -923,7 +1045,8 @@ private final class Encoder(
           val datatype = datatypeOf(sortOf(t)).get
           assert(
             Formula.Or(datatype.constructors.map(c => Formula.Pred(Term.App(Term.Const(c.tester), List(t))))),
-            null
+            null,
+            Encoder.Origin.Exhaustive(t)
           )
     assertRanges()
 
@@ -939,7 +1062,13 @@ private final class Encoder(
       if sortsAsserted.add(t) then
         sortOf(t) match
           case Sort.IntRange(lower, upper) =>
-            assert(Formula.And(List(Formula.Le(Term.Num(lower), t), Formula.Le(t, Term.Num(upper)))), null)
+            val bounds = List(Formula.Le(Term.Num(lower), t), Formula.Le(t, Term.Num(upper)))
+            // For the proof: the range of a witness of an index, or what the sort of the term says.
+            val origin = t match
+              case Term.Const(name) if Names.isWitness(name) =>
+                Encoder.Origin.WitnessRange(t, (upper + 1).bitLength - 1)
+              case _ => Encoder.Origin.SortRange(t)
+            assert(Formula.And(bounds), null, origin)
           case _ => ()
 
   private val anyFiniteField =
@@ -1018,8 +1147,10 @@ private final class Encoder(
     made
 
   private val liaSolver = lia.Solver()
+  liaSolver.proofs = proofs
   private val intVars = HashMap.empty[Term, lia.Var] // `Int`-sorted constants and applications
   private val slacks = HashMap.empty[List[(BigInt, Term)], lia.Var] // linear combinations of them
+  private val termOfVar = HashMap.empty[lia.Var, Term] // with proofs, the term of each of these variables
   // The LIA variables of the auxiliary constants and of the combinations of those alone, and the atoms
   // bounding them: the ones the search decides last (see Solver.declare).
   private val auxiliaryVars = HashSet.empty[lia.Var]
@@ -1031,8 +1162,26 @@ private final class Encoder(
   private val liaAtoms = ArrayBuffer.empty[LiaTheory.Atom | Null] // per variable, its LIA atom, if any
   private val guidedAtoms = HashSet.empty[cdclt.Var] // the sides of the disequality clauses (see LiaTheory.phase)
   private val lits = HashMap.empty[Formula, Lit]
+
+  /** With proofs, where each clause comes from (see [[Encoder.Origin]]), and
+   *  what each variable stands for: the formula it was encoded for, `null` for
+   *  a selector or an activation literal.
+   */
+  private val origins = ArrayBuffer.empty[Encoder.Origin]
+  private val meanings = ArrayBuffer.empty[Formula | Null]
+
+  private inline def emit(clause: Array[Lit], inline origin: Encoder.Origin): Unit =
+    clauses += clause
+    if proofs then origins += origin
+
+  private inline def mean(l: Lit, inline formula: Formula): Unit =
+    if proofs then
+      while meanings.length <= l.variable do meanings += null
+      meanings(l.variable) = formula
+
   private val trueLit = freshVar() // a variable asserted true, for `True`
-  clauses += Array(trueLit)
+  mean(trueLit, Formula.True)
+  emit(Array(trueLit), Encoder.Origin.Definition)
   eg.disequate(trueTerm, falseTerm, trueLit.index)
 
   private def freshVar(): Lit =
@@ -1319,7 +1468,10 @@ private final class Encoder(
           if room >= 0 && apart >= room then listedSorts += indexSort
           else
             beyondApart(indexSort) = apart + 1
-            clauses += Array(lit(equalIndex(indexSort, w, s.args(1))).neg)
+            emit(
+              Array(lit(equalIndex(indexSort, w, s.args(1))).neg),
+              Encoder.Origin.Uncovered("the index beyond the writes")
+            )
     // A constant array holds its value at every index of its sort: `const(d)(j) = d`.
     for case c @ Term.App(_, List(d)) <- constTerms.toList do
       val sort = sortOf(c)
@@ -1333,7 +1485,7 @@ private final class Encoder(
           // A permanent fact, as a store's write: between arrays, it needs no witness, which would be an
           // index every array of the sort is read at, the constant array among them, without end.
           if elementSort.arrow.isDefined then assertedEqualities += literalKey(held)
-          clauses += Array(l)
+          emit(Array(l), Encoder.Origin.Uncovered("constant arrays"))
     // A map holds, at every index of its sort and of its arrays', what its operator makes of what
     // the arrays hold there: its template at their elements, each auxiliary of the template a
     // function of them, defined there (see [[Pointwise]]). The index beyond the writes is one of
@@ -1356,13 +1508,13 @@ private final class Encoder(
               args.foreach(note)
             case _ => ()
           note(value)
-          for d <- definitions do clauses += Array(lit(d))
+          for d <- definitions do emit(Array(lit(d)), Encoder.Origin.Uncovered("maps of arrays"))
           val held =
             if elementSort == Sort.Bool then Formula.Iff(Formula.Pred(selectTerm(m, j)), Formula.pred(value))
             else equalAt(elementSort, selectTerm(m, j), value)
           val l = lit(held)
           if elementSort.arrow.isDefined then assertedEqualities += literalKey(held) // as a constant array's
-          clauses += Array(l)
+          emit(Array(l), Encoder.Origin.Uncovered("maps of arrays"))
     // An index read of a listed sort other than the ranges of the integers is one of its values, as the
     // arithmetic says of a range's: the reads at them all then settle what an array holds there.
     for (sort, js) <- indices.toList do
@@ -1371,7 +1523,7 @@ private final class Encoder(
         val listed = if finiteSize(indexSort).isDefined then listing(indexSort) else Nil
         for j <- js.toList if listed.nonEmpty do
           if !listed.contains(j) && exhausted.add((indexSort, j)) then
-            clauses += listed.map(v => lit(equalIndex(indexSort, j, v))).toArray
+            emit(listed.map(v => lit(equalIndex(indexSort, j, v))).toArray, Encoder.Origin.Uncovered("listed sorts"))
     for case s @ Term.App(_, List(a, i, v)) <- stores do
       val sort = sortOf(s)
       val indexSort = sort.arrow.get._1.head
@@ -1381,7 +1533,7 @@ private final class Encoder(
         val l = lit(written)
         // The write is a permanent fact, including when the value written is an array.
         if elementSort.arrow.isDefined then assertedEqualities += literalKey(written)
-        clauses += Array(l)
+        emit(Array(l), Encoder.Origin.ReadOverWrite)
       for j <- indices.getOrElse(sort, Nil) do
         step()
         if j != i && arrayReadsDone.add((s, j)) then
@@ -1394,7 +1546,7 @@ private final class Encoder(
           val unwritten =
             try lit(equalAt(elementSort, selectTerm(s, j), selectTerm(a, j)))
             finally recordFunctionEqualities = true
-          clauses += Array(same, unwritten)
+          emit(Array(same, unwritten), Encoder.Origin.ReadOverWrite)
 
   /** Every two stores of one sort, and the arrays under them: an equality atom
    *  each, whose witness decides the arrangement of the store chains, which the
@@ -1434,6 +1586,15 @@ private final class Encoder(
     if auxiliaryVars(x) then deferred += atoms.length - 1
     Lit(atoms.length - 1)
 
+  /** The atom `x ≤ c` of a split of the LIA solver, standing for the bound on
+   *  the term or the combination of `x`.
+   */
+  private def splitBound(x: lia.Var, c: BigInt): Lit =
+    val l = bound(x, c, false)
+    if proofs then
+      for t <- termOfVar.get(x) do mean(l, Formula.Le(t, Term.Num(c)))
+    l
+
   /** `lhs − rhs ≤ 0` (`< 0` when strict), as a bound on the combination
    *  `Σ a × t` (`+ c`) or on a lone term.
    */
@@ -1459,6 +1620,7 @@ private final class Encoder(
         term match
           case Term.Const(name) if auxiliaries(name) => auxiliaryVars += x
           case _ => ()
+        if proofs then termOfVar(x) = term
         x
       }
     )
@@ -1470,6 +1632,7 @@ private final class Encoder(
         val vars = terms.map((a, t) => (a, intVar(t)))
         val x = liaSolver.newSlack(vars, integer = !terms.exists((_, t) => sortOf(t) == Sort.Real))
         if vars.forall((_, y) => auxiliaryVars(y)) then auxiliaryVars += x
+        if proofs then termOfVar(x) = Term.Linear(terms, 0)
         x
       }
     )
@@ -1481,7 +1644,7 @@ private final class Encoder(
   private val orientations = HashMap.empty[Formula.Eq, Formula.Eq]
 
   private def literalKey(formula: Formula): Formula = formula match
-    case eq: Formula.Eq => orientations.getOrElse(eq, eq)
+    case eq: Formula.Eq => orientations.getOrElse(eq, eq) // the proof reads either orientation as the literal's
     case _ => formula
 
   /** The literal standing for `formula`, defining it by clauses if needed. */
@@ -1515,6 +1678,7 @@ private final class Encoder(
             anyFunctionEquality = true
             if recordFunctionEqualities then functionEqualities += formula else lemmaEqualities += formula
           val e = atom(classOf(lhs), classOf(rhs))
+          mean(e, formula)
           // Two numbers, of one sort or not: the equality has its arithmetic meaning from the start.
           if isInt(lhs) && isInt(rhs) then linkArithmeticEquality(e, lhs, rhs)
           else if sortOf(lhs) == Encoder.unknown || sortOf(rhs) == Encoder.unknown then
@@ -1526,43 +1690,55 @@ private final class Encoder(
         // of an earlier one, which is never asserted again (issue 14).
         boolean(term)
         val e = atom(classOf(term), trueTerm)
+        mean(e, formula)
         term match
           case Term.Bool(inner) => // `t = true` iff the formula holds
             val l = lit(inner)
-            clauses += Array(e.neg, l)
-            clauses += Array(l.neg, e)
+            emit(Array(e.neg, l), Encoder.Origin.Definition)
+            emit(Array(l.neg, e), Encoder.Origin.Definition)
           case _ => ()
         e
-      case Le(lhs, rhs) => comparison(lhs, rhs, strict = false)
-      case Less(lhs, rhs) => comparison(lhs, rhs, strict = true)
+      case Le(lhs, rhs) =>
+        val l = comparison(lhs, rhs, strict = false)
+        if l.variable != trueLit.variable then mean(l, formula)
+        l
+      case Less(lhs, rhs) =>
+        val l = comparison(lhs, rhs, strict = true)
+        if l.variable != trueLit.variable then mean(l, formula)
+        l
       case Implies(lhs, rhs) => lit(Or(List(Not(lhs), rhs)))
+      // The definitions of fresh variables (Tseitin).
       case And(args) =>
         val v = freshVar()
+        mean(v, formula)
         val as = args.map(lit)
-        for a <- as do clauses += Array(v.neg, a)
-        clauses += (v +: as.map(_.neg)).toArray
+        for a <- as do emit(Array(v.neg, a), Encoder.Origin.Definition)
+        emit((v +: as.map(_.neg)).toArray, Encoder.Origin.Definition)
         v
       case Or(args) =>
         val v = freshVar()
+        mean(v, formula)
         val as = args.map(lit)
-        for a <- as do clauses += Array(v, a.neg)
-        clauses += (v.neg +: as).toArray
+        for a <- as do emit(Array(v, a.neg), Encoder.Origin.Definition)
+        emit((v.neg +: as).toArray, Encoder.Origin.Definition)
         v
       case Iff(lhs, rhs) =>
         val v = freshVar()
+        mean(v, formula)
         val (a, b) = (lit(lhs), lit(rhs))
-        clauses += Array(v.neg, a.neg, b)
-        clauses += Array(v.neg, a, b.neg)
-        clauses += Array(v, a, b)
-        clauses += Array(v, a.neg, b.neg)
+        emit(Array(v.neg, a.neg, b), Encoder.Origin.Definition)
+        emit(Array(v.neg, a, b.neg), Encoder.Origin.Definition)
+        emit(Array(v, a, b), Encoder.Origin.Definition)
+        emit(Array(v, a.neg, b.neg), Encoder.Origin.Definition)
         v
       case Ite(cond, thn, els) =>
         val v = freshVar()
+        mean(v, formula)
         val (c, t, e) = (lit(cond), lit(thn), lit(els))
-        clauses += Array(v.neg, c.neg, t)
-        clauses += Array(v.neg, c, e)
-        clauses += Array(v, c.neg, t.neg)
-        clauses += Array(v, c, e.neg)
+        emit(Array(v.neg, c.neg, t), Encoder.Origin.Definition)
+        emit(Array(v.neg, c, e), Encoder.Origin.Definition)
+        emit(Array(v, c.neg, t.neg), Encoder.Origin.Definition)
+        emit(Array(v, c, e.neg), Encoder.Origin.Definition)
         v
 
   /** The assertions that are equality atoms: facts, which need no witness of
@@ -1575,6 +1751,16 @@ private final class Encoder(
    *  assertion (see [[Solver.push]]).
    */
   def assert(formula: Formula, under: Lit | Null): Unit =
+    if proofs && under == null then inputs += formula
+    assert(formula, under, Encoder.Origin.Assertion(formula))
+
+  /** With proofs, the formulas asserted for good: the inputs of the proof. */
+  val inputs = ArrayBuffer.empty[Formula]
+
+  /** With proofs, the formulas each selector or activation literal guards. */
+  private val guards = scala.collection.mutable.LinkedHashMap.empty[cdclt.Var, ArrayBuffer[Formula]]
+
+  private def assert(formula: Formula, under: Lit | Null, origin: Encoder.Origin): Unit =
     meet(formula)
     val l = lit(formula)
     formula match
@@ -1582,7 +1768,8 @@ private final class Encoder(
       // the level, and its negation then needs one like any other (issue 19).
       case Formula.Eq(_, _) if under == null => assertedEqualities += literalKey(formula)
       case _ => ()
-    clauses += (if under == null then Array(l) else Array(under.nn.neg, l))
+    if proofs && under != null then guards.getOrElseUpdate(under.nn.variable, ArrayBuffer.empty) += formula
+    emit(if under == null then Array(l) else Array(under.nn.neg, l), origin)
 
   /** Meets the applications of an integer range in a formula, innermost first,
    *  before the formula is encoded: each gets its class, its variable and the
@@ -1635,7 +1822,15 @@ private final class Encoder(
         case Term.Const(_) | Term.Num(_) => ()
 
   /** A fresh selector literal for a script level. */
-  def newSelector(): Lit = freshVar()
+  def newSelector(): Lit =
+    val s = freshVar()
+    if proofs then assumptions += s.variable
+    s
+
+  /** With proofs, the variables of the selectors and activations: the only ones
+   *  a solve assumes.
+   */
+  private val assumptions = scala.collection.mutable.HashSet.empty[cdclt.Var]
 
   /** The activation literal of a named assertion: the formula holds while the
    *  literal does, and the literal is assumed at every solve, so an `Unsat`
@@ -1648,7 +1843,10 @@ private final class Encoder(
       formula, {
         meet(formula)
         val a = freshVar()
-        clauses += Array(a.neg, lit(formula))
+        if proofs then
+          guards(a.variable) = ArrayBuffer(formula)
+          assumptions += a.variable
+        emit(Array(a.neg, lit(formula)), Encoder.Origin.Assertion(formula))
         a
       }
     )
@@ -1657,7 +1855,7 @@ private final class Encoder(
   def core(): Array[Lit] = sat.unsatCore
 
   /** Retires a popped level's selector: false for good, its clauses inert. */
-  def retire(selector: Lit): Unit = clauses += Array(selector.neg)
+  def retire(selector: Lit): Unit = emit(Array(selector.neg), Encoder.Origin.Retired)
 
   /** The theories and the SAT solver, alive across [[solve]]s: everything
    *  learned stays. Both theories are always attached — their atom buffers grow
@@ -1670,7 +1868,7 @@ private final class Encoder(
   private val preferEqual = HashSet.empty[cdclt.Var]
 
   private val ufTheory = UfTheory(eg, atoms, trueTerm, falseTerm, booleanClasses)
-  private val liaTheory = LiaTheory(liaSolver, liaAtoms, guidedAtoms, bound(_, _, strict = false))
+  private val liaTheory = LiaTheory(liaSolver, liaAtoms, guidedAtoms, splitBound)
   private val theories = List(ufTheory, liaTheory)
 
   /** Adds the work of the encoding and of the engines to `counts`, in the order
@@ -1697,8 +1895,131 @@ private final class Encoder(
       v => atoms(v) != null && liaAtoms(v) != null, // only a shared equality needs its implier remembered
       () => anySharedAtom,
       preferEqual
-    )
+    ),
+    proofs = proofs
   )
+  def proof: cdclt.Proof | Null = sat.proof
+
+  /** The certificate of [[proof]], a refutation of `inputs` with the literals
+   *  of `assumed` (see [[checkProof]]), with the script it lowers when given
+   *  (see [[ProofExport]]), or why it cannot be written.
+   */
+  def certificate(
+      inputs: List[Formula],
+      simplified: collection.Map[Formula, (Formula, List[(Formula, Simplifier.Eliminations)])],
+      assumed: List[cdclt.Var],
+      surface: Option[ProofExport.Surface]
+  ): Either[String, String] =
+    ProofExport(
+      ProofExport.Input(
+        declarations.map { case (n, (as, r)) => (n, (as.map(SortText.of), SortText.of(r))) },
+        introduced.map((n, s) => (n, SortText.of(s))),
+        t => SortText.of(sortOf(t)),
+        classes.iterator.map((t, x) => (x, t)).toMap,
+        trueTerm,
+        falseTerm,
+        atoms,
+        liaAtoms,
+        meanings,
+        trueLit,
+        intVars.iterator.map((t, x) => (x, t)).toMap,
+        liaSolver.numVars,
+        liaSolver.form,
+        sat.proof.nn,
+        datatypes,
+        inputs,
+        simplified,
+        guards.iterator.map((v, fs) => (v, fs.toList)).toList,
+        assumed
+      ),
+      surface
+    )
+
+  /** Checks [[proof]], a refutation of `inputs` (the assertions of the first
+   *  level) with the literals of `assumed` (the selectors of the other levels,
+   *  the activations of the named assertions): its conclusion is the clause of
+   *  the negations of some of these; its derivations check; its input clauses
+   *  against where they come from (see [[InputClauses]]); the lemmas of the
+   *  theories against their certificates (see [[UfLemmas]] and [[LiaLemmas]]),
+   *  the atoms these mention against the formulas their variables stand for.
+   *  `None` when it holds, what is wrong otherwise.
+   */
+  def checkProof(inputs: Set[Formula], assumed: Set[cdclt.Var]): Option[String] =
+    val constructors = datatypes.flatMap(_.constructors).map(c =>
+      classOf(Term.Const(c.name)) -> c.selectors.map((s, _) => classOf(Term.Const(s)))
+    ).toMap
+    val testers =
+      datatypes.flatMap(_.constructors).map(c => classOf(Term.Const(c.tester)) -> classOf(Term.Const(c.name))).toMap
+    val uf = UfLemmas(atoms, trueTerm, falseTerm, trueLit, constructors, testers)
+    val arithmetic = LiaLemmas(liaSolver, liaAtoms)
+    val clauses = InputClauses(
+      meanings,
+      trueLit,
+      inputs,
+      assumptions,
+      assumed,
+      sort => datatypes.find(d => SortText.of(Sort.Named(d.name)) == sort).map(_.constructors.map(_.tester)),
+      t => SortText.of(sortOf(t)),
+      declarations.contains
+    )
+    // The classes of the certificates are those of terms: a leaf is a class the encoder made for a term
+    // (constant, number, combination or formula), at the first level, never undone; an application is its
+    // function applied to its arguments, recorded with the certificate.
+    val p = sat.proof.nn
+    val conclusion = p.steps(p.conclusion).clause
+    val unassumed = conclusion.find(l => l.positive || !assumed(l.variable))
+    unassumed.map(l => s"the conclusion has ${l.show}, not the negation of an assumption").orElse(checkAtoms()).orElse(
+      sat.proof.nn.check(
+        lemma =>
+          lemma.certificate match
+            case c: UfTheory.Certified => uf.check(lemma.clause, c)
+            case c: lia.Certificate => arithmetic.check(lemma.clause, c)
+            case _ => Some("no certificate")
+        ,
+        input =>
+          input.origin match
+            case o: Encoder.Origin => clauses.check(input.clause, o)
+            case _ => Some("no origin")
+      ).orElse(clauses.finish())
+    )
+
+  /** Whether every atom of the theories is that of the formula its variable
+   *  stands for: an equality atom on the classes of its sides, a bound on the
+   *  LIA variable of the difference of its sides.
+   */
+  private def checkAtoms(): Option[String] =
+    val termOf = intVars.iterator.map((t, x) => (x, t)).toMap
+    val combinationOf = slacks.iterator.map((ts, x) => (x, ts.toSet)).toMap
+    // Whether `lhs − rhs ≤ c` is a bound on `x`: `x` stands for `lhs − rhs` up to a constant.
+    def on(lhs: Term, rhs: Term, x: lia.Var, c: BigInt): Boolean = Term.linear(List((1, lhs), (-1, rhs))) match
+      case Term.Linear(terms, k) =>
+        c == -k &&
+        (combinationOf.get(x).contains(terms.toSet) ||
+          (terms match
+            case List((a, t)) => a == 1 && termOf.get(x).contains(t)
+            case _ => false))
+      case Term.Num(_) => false
+      case t => c == 0 && termOf.get(x).contains(t)
+    (0 until math.min(meanings.length, atoms.length)).iterator.flatMap { v =>
+      val m = meanings(v)
+      val uf = atoms(v)
+      val arith = liaAtoms(v)
+      def wrong = Some(s"the atom of variable $v is not that of $m")
+      val ufOk = uf == null ||
+        (m match
+          case Formula.Eq(l, r) => classes.get(l).contains(uf._1) && classes.get(r).contains(uf._2)
+          case Formula.Pred(t) => classes.get(t).contains(uf._1) && uf._2 == trueTerm
+          case _ => false)
+      val arithOk = arith == null ||
+        ((arith, m) match
+          case (LiaTheory.Atom.Bound(x, c, strict), Formula.Le(l, r)) => !strict && on(l, r, x, c)
+          case (LiaTheory.Atom.Bound(x, c, strict), Formula.Less(l, r)) =>
+            if strict then on(l, r, x, c) else liaSolver.isInteger(x) && on(l, r, x, c + 1)
+          case (LiaTheory.Atom.Equal(x, c), Formula.Eq(l, r)) => on(l, r, x, c)
+          case _ => false)
+      if ufOk && arithOk then None else wrong
+    }.nextOption()
+
   private var clauseCursor = 0
 
   /** The model of the last `Sat`, taken while the engines still held the answer
@@ -1940,7 +2261,7 @@ private final class Encoder(
         sat.defer(deferred(deferredCursor))
         deferredCursor += 1
       while clauseCursor < clauses.length do
-        sat.addClause(clauses(clauseCursor))
+        sat.addClause(clauses(clauseCursor), if proofs then origins(clauseCursor) else null)
         clauseCursor += 1
       var disagreements = List.empty[ArithmeticSplit]
       var stuck = false
@@ -2396,7 +2717,14 @@ private final class Theories(
   def assertLit(lit: Lit): Unit = theories.foreach(_.assertLit(lit))
   def propagate(): Theory.Result = combine(_.propagate())
   override def finalCheck(): Theory.Result = combine(_.finalCheck())
-  def explain(lit: Lit): ArrayBuffer[Lit] = implier.getOrElse(lit.variable, owner(lit.variable)).explain(lit)
+  def explain(lit: Lit): ArrayBuffer[Lit] =
+    val theory = implier.getOrElse(lit.variable, owner(lit.variable))
+    last = theory
+    theory.explain(lit)
+
+  /** The theory of the last conflict or explanation, for its certificate. */
+  private var last: Theory = theories.head
+  override def certificate(): AnyRef | Null = last.certificate()
   override def phase(v: cdclt.Var): Option[Boolean] =
     if preferEqual(v) then Some(true) else owner(v).phase(v)
   def push(): Unit = theories.foreach(_.push())
@@ -2408,7 +2736,9 @@ private final class Theories(
     val results = theories.map(theory =>
       check(theory) match
         case Theory.Result.Ok(lits) => (theory, lits)
-        case other => break(other)
+        case other =>
+          last = theory
+          break(other)
     )
     if anyShared() then
       for (theory, lits) <- results; l <- lits if shared(l.variable) do implier(l.variable) = theory
