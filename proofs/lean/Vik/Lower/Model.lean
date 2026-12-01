@@ -176,7 +176,7 @@ theorem Rule.bvOut_range {r : Rule} {j w : Nat} (h : r.bvOut j w = true) (ι : N
     have := one_lt_pow_two h
     simp only [Rule.ival, smodzVal]
     split <;> omega
-  | cases | divide | sdivide => cases j <;> simp [Rule.bvOut] at h
+  | cases | divide | sdivide | quotient => cases j <;> simp [Rule.bvOut] at h
 
 /-- The value of the symbol of a real rule, `ϱ` the reals of its arguments. -/
 noncomputable def RRule.val (ϱ : Nat → R) : RRule → R

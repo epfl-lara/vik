@@ -108,6 +108,7 @@ private[vik] object ProofExport:
     case Divide(v: Term, d: BigInt, qmax: BigInt)
     case SDivide(t: Term, w: Int, d: BigInt, floor: Boolean)
     case Int2Bv(t: Term, w: Int)
+    case Quotient(t: Term, n: BigInt)
     case SModZ(a: Term, c: BigInt, w: Int)
     case Bits(t: Term, w: Int)
     case UDiv(a: Term, b: Term, w: Int)
@@ -571,6 +572,7 @@ private[vik] object ProofExport:
       case Rule.Divide(v, d, qmax) => s".divide ${term(v)} ${int(d)} ${int(qmax)}"
       case Rule.SDivide(t, w, d, floor) => s".sdivide ${term(t)} $w ${int(d)} $floor"
       case Rule.Int2Bv(t, w) => s".int2bv ${term(t)} $w"
+      case Rule.Quotient(t, n) => s".quotient ${term(t)} ${int(n)}"
       case Rule.SModZ(a, c, w) => s".smodz ${term(a)} ${int(c)} $w"
       case Rule.Bits(t, w) => s".bits ${term(t)} $w"
       case Rule.UDiv(a, b, w) => s".udiv ${term(a)} ${term(b)} $w"

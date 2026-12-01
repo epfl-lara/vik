@@ -936,6 +936,7 @@ private final class Lowerer:
           val q = Const(name)
           val r = freshInt("mod", 0, n.abs - 1)
           define(IntEq(t, Term.linear(List((n, q), (BigInt(1), r)))))
+          trace("quotient", List(t, n), List(q, r))
           (q, r)
         }
       )

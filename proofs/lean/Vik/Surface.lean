@@ -94,6 +94,10 @@ inductive SNode where
   | rat (p : Int) (q : Nat)
   /-- `(/ a₁ a₂ … aₙ)`, `a₁` divided by the others. -/
   | div (as : List Nat)
+  /-- `(div a b)`, the integer quotient of SMT-LIB: Euclidean. -/
+  | idiv (a b : Nat)
+  /-- `(mod a b)`, the remainder of `idiv`: in `[0, |b|)`. -/
+  | imod (a b : Nat)
   | toReal (a : Nat)
   | toInt (a : Nat)
   | isInt (a : Nat)
@@ -109,7 +113,7 @@ def SNode.children : SNode → List Nat
   | .app f args => f :: args
   | .not a | .neg a | .bvun _ _ a | .bv2int _ _ a | .int2bv _ a | .toReal a | .toInt a | .isInt a | .bound a => [a]
   | .letIn bs b => bs ++ [b]
-  | .bvbin _ _ a b | .bvcmp _ _ a b | .concat _ _ a b => [a, b]
+  | .bvbin _ _ a b | .bvcmp _ _ a b | .concat _ _ a b | .idiv a b | .imod a b => [a, b]
   | .and as | .or as | .implies as | .iff as | .xor as | .eq as | .distinct as
   | .add as | .sub as | .mul as | .le as | .lt as | .ge as | .gt as | .div as => as
   | .ite c a b => [c, a, b]
@@ -124,11 +128,17 @@ def wellFormed (nodes : List SNode) : Bool :=
 
 /-! ## Semantics -/
 
-/-- What a model gives the symbols, the applications and the stores. -/
+/-- What a model gives the symbols, the applications and the stores, and the
+    real division by zero: SMT-LIB leaves `(/ a 0)` unspecified but a function
+    of `a`, which `divZero` is. -/
 structure Interp (R U : Type) where
   const : Nat → Val R U
   app : Val R U → List (Val R U) → Val R U
   store : Val R U → Val R U → Val R U → Val R U
+  divZero : R → R
+  /-- `(div a 0)` and `(mod a 0)`, which SMT-LIB leaves unspecified too. -/
+  idivZero : Int → Int
+  imodZero : Int → Int
 
 variable {R U : Type} [Field R] [LE R] [LT R] [Std.IsLinearOrder R] [Std.LawfulOrderLT R]
   [OrderedRing R] [IsCharP R 0]
@@ -244,10 +254,11 @@ noncomputable def floorOf (r : R) : Int := if h : ∃ k : Int, IsFloor r k then 
 theorem floorOf_spec {r : R} (h : ∃ k : Int, IsFloor r k) : IsFloor r (floorOf r) := by
   simp only [floorOf, h, dite_true]; exact h.choose_spec
 
-/-- `a / b₁ / … / bₙ`. -/
-def divR (a : R) : List (Val R U) → R
+open Classical in
+/-- `a / b₁ / … / bₙ`, a division by zero the value `z` gives its dividend. -/
+noncomputable def divR (z : R → R) (a : R) : List (Val R U) → R
   | [] => a
-  | b :: bs => divR (a / b.toR) bs
+  | b :: bs => divR z (if b.toR = 0 then z a else a / b.toR) bs
 
 open Classical in
 /-- The value of a node, over the values of the nodes before it. -/
@@ -291,7 +302,13 @@ noncomputable def evalNode (I : Interp R U) (vals : List (Val R U)) : SNode → 
   | .div as =>
     match as with
     | [] => .num 0
-    | a :: rest => .num (divR (get vals a).toR (rest.map (get vals)))
+    | a :: rest => .num (divR I.divZero (get vals a).toR (rest.map (get vals)))
+  | .idiv a b =>
+    let (x, y) := (intOf (get vals a), intOf (get vals b))
+    .num (((if y = 0 then I.idivZero x else x / y : Int)) : R)
+  | .imod a b =>
+    let (x, y) := (intOf (get vals a), intOf (get vals b))
+    .num (((if y = 0 then I.imodZero x else x % y : Int)) : R)
   | .toReal a => .num (get vals a).toR
   | .toInt a => .num ((floorOf (get vals a).toR : Int) : R)
   | .isInt a => .bool (decide ((get vals a).toR = ((floorOf (get vals a).toR : Int) : R)))
@@ -377,6 +394,8 @@ theorem evalNode_congr (I : Interp R U) {v1 v2 : List (Val R U)} (n : SNode)
   case bvbin => rw [h.1, h.2]
   case bvcmp => rw [h.1, h.2]
   case concat => rw [h.1, h.2]
+  case idiv => rw [h.1, h.2]
+  case imod => rw [h.1, h.2]
   case sub as =>
     cases as with
     | nil => rfl
@@ -511,6 +530,7 @@ def nodeTyped (sig : SSig) (sortOf : List Nat) (n : SNode) (s : Nat) : Bool :=
   | .rat _ q => sig.is s .real && 0 < q
   | .div as => sig.is s .real && as.all (fun a => sig.numeric (so a))
   | .toReal a => sig.is s .real && sig.numeric (so a)
+  | .idiv a b | .imod a b => sig.is s .int && sig.is (so a) .int && sig.is (so b) .int
   | .toInt a => sig.is s .int && sig.numeric (so a)
   | .isInt a => bool && sig.numeric (so a)
   | .letIn _ b => so b == s
@@ -703,10 +723,12 @@ theorem val_dom {nodes : List SNode} {sortOf : List Nat} (hw : wellFormed nodes 
     first
       | exact (hM.real _ _ hn.1).mpr ⟨_, rfl⟩
       | (split <;> exact (hM.real _ _ hn.1).mpr ⟨_, rfl⟩)
-  | toInt _ =>
+  | toInt _ | idiv _ _ | imod _ _ =>
     simp only [Tab.at_eq, nodeTyped, Bool.and_eq_true, SSig.is, beq_iff_eq] at hn
     rw [hv]; simp only [evalNode]
-    exact (hM.int _ _ hn.1).mpr ⟨_, rfl⟩
+    first
+      | exact (hM.int _ _ hn.1).mpr ⟨_, rfl⟩
+      | exact (hM.int _ _ hn.1.1).mpr ⟨_, rfl⟩
   | isInt _ =>
     simp only [Tab.at_eq, nodeTyped, Bool.and_eq_true] at hn
     rw [hv]; simp only [evalNode]
@@ -781,6 +803,8 @@ def SNode.rename (m : Nat → Nat) : SNode → SNode
   | .rat p q => .rat p q
   | .div as => .div (as.map m)
   | .toReal a => .toReal (m a)
+  | .idiv a b => .idiv (m a) (m b)
+  | .imod a b => .imod (m a) (m b)
   | .toInt a => .toInt (m a)
   | .isInt a => .isInt (m a)
   | .letIn bs b => .letIn (bs.map m) (m b)
@@ -797,6 +821,7 @@ def SDef.Holds (sig : SSig) (M : Model R U) (d : SDef) : Prop :=
       val (M.toInterp.bind d.params vs) d.nodes d.root
 
 theorem evalNode_rename (I J : Interp R U) (happ : I.app = J.app) (hst : I.store = J.store)
+    (hdz : I.divZero = J.divZero) (hid : I.idivZero = J.idivZero) (him : I.imodZero = J.imodZero)
     {v1 v2 : List (Val R U)} (m : Nat → Nat) (n : SNode) (hn : ∀ k, n ≠ .const k)
     (h : ∀ c ∈ n.children, get v1 (m c) = get v2 c) : evalNode I v1 (n.rename m) = evalNode J v2 n := by
   have hl : ∀ (as : List Nat), (∀ j ∈ as, get v1 (m j) = get v2 j) → (as.map m).map (get v1) = as.map (get v2) :=
@@ -827,6 +852,8 @@ theorem evalNode_rename (I J : Interp R U) (happ : I.app = J.app) (hst : I.store
   case bvbin => rw [h.1, h.2]
   case bvcmp => rw [h.1, h.2]
   case concat => rw [h.1, h.2]
+  case idiv => rw [h.1, h.2, hid]
+  case imod => rw [h.1, h.2, him]
   case toReal => rw [h]
   case toInt => rw [h]
   case isInt => rw [h]
@@ -843,7 +870,7 @@ theorem evalNode_rename (I J : Interp R U) (happ : I.app = J.app) (hst : I.store
     | nil => rfl
     | cons a rest =>
       simp only [List.mem_cons, forall_eq_or_imp] at h
-      simp only [List.map_cons, h.1, hl rest h.2]
+      simp only [List.map_cons, h.1, hl rest h.2, hdz]
   all_goals first
     | rw [hl _ h]
     | rw [hF (fun v : Val R U => v.truth) _ h]
@@ -908,7 +935,7 @@ theorem inst_val {nodes : List SNode} {d : SDef} {args ms : List Nat} (I : Inter
     simp only [Option.some.injEq] at e1 e2
     subst e1; subst e2
     rw [val_node hw (beq_iff_eq.mp hb')]
-    refine evalNode_rename I (I.bind d.params (args.map (val I nodes))) rfl rfl _ n (fun k e => hnc k e) (fun c mc => ?_)
+    refine evalNode_rename I (I.bind d.params (args.map (val I nodes))) rfl rfl rfl rfl rfl _ n (fun k e => hnc k e) (fun c mc => ?_)
     exact ih c (hc c mc) (Nat.lt_trans (hc c mc) hbl)
   · cases hb'
 

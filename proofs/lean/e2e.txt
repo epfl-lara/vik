@@ -12,6 +12,7 @@ corpus/QF_BV/stainless/valid-BitsTricks__1.smt2
 corpus/QF_BV/stainless/valid-Bytes__6.smt2
 corpus/QF_BV/vik/conversions__ubv_roundtrip.smt2
 corpus/QF_DT/cvc5/regress0__bug310.cvc.smt2
+corpus/QF_LIA/vik/divisions__divisible.smt2
 corpus/QF_LIA/z3test/regressions__3742.smt2
 corpus/QF_LIRA/smtinterpol/proof__rewrite__to_int.smt2
 corpus/QF_LIRA/vik/casts__is_int_of_to_real.smt2

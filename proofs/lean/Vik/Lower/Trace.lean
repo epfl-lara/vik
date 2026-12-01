@@ -77,11 +77,14 @@ inductive Rule where
   /-- `udiv(a, b, w)`: the quotient and remainder of `a` by the unknown `b`,
       all ones and `a` when `b` is zero. -/
   | udiv (a b w : Nat)
+  /-- `quotient(t, n)`: SMT-LIB's `div` and `mod` of the integer `t` by the
+      nonzero `n`, Euclidean. -/
+  | quotient (t : Nat) (n : Int)
   deriving DecidableEq, Repr
 
 /-- The lowered nodes a rule applies to. -/
 def Rule.args : Rule → List Nat
-  | .modulo v _ _ _ | .divide v _ _ | .sdivide v _ _ _ | .int2bv v _ | .smodz v _ _ | .bits v _ => [v]
+  | .modulo v _ _ _ | .divide v _ _ | .sdivide v _ _ _ | .int2bv v _ | .smodz v _ _ | .bits v _ | .quotient v _ => [v]
   | .cases c t e _ _ => [c, t, e]
   | .udiv a b _ => [a, b]
 
@@ -122,6 +125,8 @@ def Rule.ival (ι : Nat → Int) (τ : Nat → Bool) : Rule → Nat → Int
   | .bits t _, j => bit (ι t) j
   | .udiv a b w, 0 => (if ι b = 0 then 2 ^ w - 1 else ι a / ι b) % 2 ^ w
   | .udiv a b w, _ => (if ι b = 0 then ι a else ι a % ι b) % 2 ^ w
+  | .quotient t n, 0 => ι t / n
+  | .quotient t n, _ => ι t % n
 
 /-- Whether symbol `j` of a rule is a bit-vector of width `w` whatever its
     arguments: a remainder modulo `2^w`, a bit, or the correction of `smodz`. -/
@@ -444,6 +449,8 @@ def Rule.iv (node : Nat → Option (Int × Int)) : Rule → Nat → Option (Int 
   | .smodz .., _ => some (0, 1)
   | .bits .., _ => some (0, 1)
   | .udiv _ _ w, _ => some (0, 2 ^ w - 1)
+  | .quotient _ _, 0 => none
+  | .quotient _ n, _ => if n != 0 then some (0, n.natAbs - 1) else none
 
 /-- The interval of a leaf: a number, a symbol of a rule (`sym`), or a
     bit-vector. -/
@@ -465,6 +472,7 @@ def Rule.fixedIv (node : Nat → Option (Int × Int)) : Rule → Nat → Option 
   | .smodz .., _ => some (0, 1)
   | .bits .., _ => some (0, 1)
   | .udiv _ _ w, _ => some (0, 2 ^ w - 1)
+  | .quotient _ n, 1 => if n != 0 then some (0, n.natAbs - 1) else none
   | _, _ => none
 
 /-- The order in which the ranges of lowered nodes follow from one another: by
@@ -547,6 +555,10 @@ def Rule.facts (ks : List Nat) (aux : Nat) : Rule → List Shape
   | .bits t w =>
     (List.range w).flatMap (fun (j : Nat) => intS (ks.getD j 0) 0 1) ++
       [eqI (.same t) (.num ((List.range w).map fun (j : Nat) => (ks.getD j 0, ((2 ^ j : Int) : Rat))) 0)]
+  | .quotient t n =>
+    let q := ks.getD 0 0
+    let r := ks.getD 1 0
+    intS r 0 (n.natAbs - 1) ++ [eqI (.same t) (.num [(q, (n : Rat)), (r, 1)] 0)]
   | .udiv a b w =>
     let q := ks.getD 0 0
     let r := ks.getD 1 0
@@ -693,7 +705,7 @@ def expect (i : Nat) : Option Shape :=
   | .bv2int true _ _ => none
   | .bvcmp op w a b => if w = 0 then none else some (cmpS P tr op w a b)
   | .bvbin _ _ _ _ => none
-  | .int2bv _ _ => none
+  | .int2bv _ _ | .idiv _ _ | .imod _ _ => none
   | .rat .. | .div _ | .toReal _ | .toInt _ | .isInt _ | .letIn .. | .bound _ => none
 
 /-! ## Operations through rules -/
@@ -1118,6 +1130,7 @@ def Trace.ruleOk (r : Rule) (aux : Nat) : Bool :=
   | .divide v d qmax => isIntN P v && 0 < d && ivSub (tr.iv SP P v) 0 (qmax * d + d - 1)
   | .sdivide t w d _ => isIntN P t && 0 < d && 0 < w && ivSub (tr.iv SP P t) 0 (2 ^ w - 1) && tr.signedOk SP P t w aux
   | .int2bv t _ => isIntN P t
+  | .quotient t n => isIntN P t && n != 0
   | .smodz a c w =>
     isIntN P a && 0 < w && smodT c w != 0 &&
       tr.symAt SP P aux == some (.sdivide a w (smodT c w).natAbs false, 1)
@@ -1454,6 +1467,22 @@ def Trace.bvOk (i : Nat) : Bool :=
     match constOf (linOf P tr a) with
     | some ca => isNum (ca % 2 ^ w)
     | none => tr.symAt SP P l == some (.int2bv (tr.at a) w, 0)
+  | some (.idiv a b) =>
+    match constOf (linOf P tr b) with
+    | some n =>
+      n != 0 &&
+        match constOf (linOf P tr a) with
+        | some ca => isNum (ca / n)
+        | none => tr.symAt SP P l == some (.quotient (tr.at a) n, 0)
+    | none => false
+  | some (.imod a b) =>
+    match constOf (linOf P tr b) with
+    | some n =>
+      n != 0 &&
+        match constOf (linOf P tr a) with
+        | some ca => isNum (ca % n)
+        | none => tr.symAt SP P l == some (.quotient (tr.at a) n, 1)
+    | none => false
   | some (.eq (a :: rest)) =>
     match SP.width a with
     | some w => tr.chainOk SP P w l (consec (a :: rest)) false
