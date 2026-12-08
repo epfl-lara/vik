@@ -29,7 +29,7 @@ editable, so change one and run it again.
 - [Getting started](getting-started.md): the command line, and the Scala API.
 - [Evaluation](evaluation.md): what it costs, warm and cold, against z3, cvc5, princess and SMTInterpol.
 - The [API documentation](api/index.html) of the five modules, and the
-  [repository](https://github.com/mbovel/vik).
+  [repository](https://github.com/epfl-lara/vik).
 
 ## The theories
 

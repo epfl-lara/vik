@@ -75,7 +75,7 @@ script could assert, operations included. After an `unsat` or `unknown`, the ans
 ```
 
 The corpus of SMT-LIB files that the tests play is in
-[corpus/](https://github.com/mbovel/vik/tree/main/corpus), with one test per file: it holds the instances of
+[corpus/](https://github.com/epfl-lara/vik/tree/main/corpus), with one test per file: it holds the instances of
 the benchmarks, a sample of every family of the SMT-LIB release spread over the sizes (about two thirds that VIK
 answers, one third that it does not, on `ignore.txt` with the reason), and the regression
 suites of cvc5, z3 and princess, each file keeping its origin and its licence.
