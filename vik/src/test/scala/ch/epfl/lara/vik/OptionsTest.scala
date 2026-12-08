@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.{Parser, Printer}
+import ch.epfl.lara.vik.smtlib.{Parser, Printer}
 
 /** `:rlimit` (the fuel), `:timeout`, `:check-models`, and `:reason-unknown`. */
 class OptionsTest extends munit.FunSuite:

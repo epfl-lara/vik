@@ -10,13 +10,13 @@ extraCSS:
 
 Congruence closure with backtracking, explanations and disequalities: the data structure under the
 [theory of uninterpreted functions](../theories/uninterpreted-functions.md), and the one the
-[datatype rules](../theories/sorts.md) hang on. It is a module of its own — `ch.epfl.lara.egraph` — with no
+[datatype rules](../theories/sorts.md) hang on. It is a module of its own — `ch.epfl.lara.vik.egraph` — with no
 dependency on the rest.
 
 ## Using it
 
 ```scala
-import ch.epfl.lara.egraph.{App, EGraph}
+import ch.epfl.lara.vik.egraph.{App, EGraph}
 import scala.collection.immutable.ArraySeq
 
 val eg = EGraph()

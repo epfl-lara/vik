@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.Parser
+import ch.epfl.lara.vik.smtlib.Parser
 
 /** Random incremental scripts against the one-shot oracle: after every
  *  `check-sat`, a fresh solver given just the live assertions must agree.

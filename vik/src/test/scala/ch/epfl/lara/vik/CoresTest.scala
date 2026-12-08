@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.{Parser, Printer}
+import ch.epfl.lara.vik.smtlib.{Parser, Printer}
 
 /** `:named` assertions and `get-unsat-core`. */
 class CoresTest extends munit.FunSuite:

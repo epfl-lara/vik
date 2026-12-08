@@ -2,7 +2,7 @@ package ch.epfl.lara.vik
 
 /** A sort as the solver knows it: what [[Lowering]] makes of a sort of the
  *  script, and what [[Solver.declare]] takes. The sorts of SMT-LIB live in
- *  `ch.epfl.lara.smtlib`, as its terms do; these say what the solver itself
+ *  `ch.epfl.lara.vik.smtlib`, as its terms do; these say what the solver itself
  *  knows of a term. An array is the function of its index to its elements,
  *  which a `select` applies. A bit-vector sort is an [[Sort.IntRange]]: the
  *  solver knows the integers its terms range over and nothing of its
@@ -39,7 +39,8 @@ enum Sort:
     case IntRange(lower, upper) => s"(_ IntRange ${Printer.print(Term.Num(lower))} ${Printer.print(Term.Num(upper))})"
     // `|a b|` when the name needs its bars; an instance of a parametric sort keeps the parenthesised
     // text the parser names it by, `(List Int)`, which is how it is written.
-    case Named(name) => if name.startsWith("(") then name else ch.epfl.lara.smtlib.sexpr.SExpr.SSymbol(name).toString
+    case Named(name) =>
+      if name.startsWith("(") then name else ch.epfl.lara.vik.smtlib.sexpr.SExpr.SSymbol(name).toString
     case Fun(args, result) => s"(-> ${(args.map(_.text) :+ result.text).mkString(" ")})"
 
   override def toString: String = text

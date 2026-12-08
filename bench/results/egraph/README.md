@@ -1,6 +1,6 @@
 # E-graph benchmarks
 
-[JMH](https://github.com/openjdk/jmh) benchmarks for `ch.epfl.lara.egraph.EGraph`, in [EGraphBench.scala](../../src/main/scala/ch/epfl/lara/bench/egraph/EGraphBench.scala).
+[JMH](https://github.com/openjdk/jmh) benchmarks for `ch.epfl.lara.vik.egraph.EGraph`, in [EGraphBench.scala](../../src/main/scala/ch/epfl/lara/vik/bench/egraph/EGraphBench.scala).
 
 ## Workloads
 

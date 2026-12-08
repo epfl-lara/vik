@@ -1,7 +1,7 @@
 package ch.epfl.lara.vik
 import scala.io.Source
 
-import ch.epfl.lara.smtlib.{Parser, Unsupported}
+import ch.epfl.lara.vik.smtlib.{Parser, Unsupported}
 
 private def parseFile(path: String) =
   val source = Source.fromFile(path)

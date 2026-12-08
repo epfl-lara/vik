@@ -78,7 +78,7 @@ Test / testTopology := TestTopology.subprojectExclusive
 lazy val egraph = projectMatrix
   .in(file("egraph"))
   .settings(
-    name := "egraph",
+    name := "vik-egraph",
     description := "A congruence closure engine with explanations (an e-graph)",
     libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
   )
@@ -90,7 +90,7 @@ lazy val egraph = projectMatrix
 lazy val cdclt = projectMatrix
   .in(file("cdclt"))
   .settings(
-    name := "cdclt",
+    name := "vik-cdclt",
     description := "A CDCL(T) SAT solver: watched literals, first-UIP learning, theories",
     libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
   )
@@ -102,7 +102,7 @@ lazy val cdclt = projectMatrix
 lazy val lia = projectMatrix
   .in(file("lia"))
   .settings(
-    name := "lia",
+    name := "vik-lia",
     description := "Linear integer arithmetic: simplex, branch and bound in a small-model box",
     libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
   )
@@ -128,7 +128,7 @@ lazy val vik = projectMatrix
 lazy val smtlib = projectMatrix
   .in(file("smtlib"))
   .settings(
-    name := "smtlib",
+    name := "vik-smtlib",
     description := "SMT-LIB 2 as written: trees, parser, printer",
     libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
   )

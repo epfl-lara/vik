@@ -2,8 +2,7 @@ package ch.epfl.lara.vik
 
 import scala.collection.mutable.ArrayBuffer
 
-import ch.epfl.lara.cdclt.{Lit, Theory, Var}
-import ch.epfl.lara.lia
+import ch.epfl.lara.vik.cdclt.{Lit, Theory, Var}
 
 /** Linear integer arithmetic as a theory of the CDCL(T) solver: the atom of
  *  variable `v` is `atoms(v)`, on a variable `x` of the LIA solver standing for

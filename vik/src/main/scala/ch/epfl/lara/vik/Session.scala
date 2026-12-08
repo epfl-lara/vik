@@ -1,14 +1,14 @@
 package ch.epfl.lara.vik
 import scala.collection.mutable.ArrayBuffer
 
-import ch.epfl.lara.smtlib as s2
+import ch.epfl.lara.vik.smtlib as s2
 
 /** A solver with the language attached: one parser, one lowering and one
  *  [[Solver]] kept alive together, so a script arrives piece by piece — as
- *  text, as `ch.epfl.lara.smtlib` trees or as lowered [[Command]]s — each piece
- *  in the scope the earlier ones declared. The responses come back as SMT-LIB
- *  text, one per command that answers (`check-sat`, `get-model`, ...), and
- *  `(get-info :reason-unknown)` says `resourceout` when the fuel is spent
+ *  text, as `ch.epfl.lara.vik.smtlib` trees or as lowered [[Command]]s — each
+ *  piece in the scope the earlier ones declared. The responses come back as
+ *  SMT-LIB text, one per command that answers (`check-sat`, `get-model`, ...),
+ *  and `(get-info :reason-unknown)` says `resourceout` when the fuel is spent
  *  (`:rlimit`, or `fuel` here), `timeout` when the `:timeout` (milliseconds)
  *  passed, `canceled` when the caller stopped it, and the finding of a failed
  *  model check as a string (below). A whole script in a session of its own is

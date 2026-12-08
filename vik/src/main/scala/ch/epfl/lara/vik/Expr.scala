@@ -4,13 +4,13 @@ import scala.util.hashing.MurmurHash3
 
 /** The solver's term language — what [[Lowering]] produces and everything
  *  downstream (the simplifier, the encoder, the theories, the models) speaks.
- *  The surface language of SMT-LIB lives in `ch.epfl.lara.smtlib`; a surface
- *  tree cannot reach the solver by type. A term is: of an uninterpreted sort, a
- *  constant or the application of a term (a function symbol, itself a constant)
- *  to arguments, as in the e-graph; of sort `Int`, also a numeral or a linear
- *  combination `Σ coefficient × term + constant` of `Int`-sorted constants (the
- *  operators `+`, `-` and `*` by a numeral, in the normal form of
- *  [[Term.linear]]).
+ *  The surface language of SMT-LIB lives in `ch.epfl.lara.vik.smtlib`; a
+ *  surface tree cannot reach the solver by type. A term is: of an uninterpreted
+ *  sort, a constant or the application of a term (a function symbol, itself a
+ *  constant) to arguments, as in the e-graph; of sort `Int`, also a numeral or
+ *  a linear combination `Σ coefficient × term + constant` of `Int`-sorted
+ *  constants (the operators `+`, `-` and `*` by a numeral, in the normal form
+ *  of [[Term.linear]]).
  */
 enum Term:
   case Const(name: String)
@@ -38,10 +38,10 @@ enum Term:
    *  maps, and a subterm shared through `let` would otherwise be hashed in full
    *  at each lookup of each term containing it. The case-class hash, with the
    *  numbers hashed as the JDK hashes them on every platform
-   *  ([[ch.epfl.lara.lia.Rational.hash]], issue 58): the value the JVM always
-   *  gave. Kept in a plain field and not a lazy value, which boxes the number
-   *  and checks it at each read: 0 stands for not computed yet (a hash of 0 is
-   *  computed at each call, as `String` does).
+   *  ([[ch.epfl.lara.vik.lia.Rational.hash]], issue 58): the value the JVM
+   *  always gave. Kept in a plain field and not a lazy value, which boxes the
+   *  number and checks it at each read: 0 stands for not computed yet (a hash
+   *  of 0 is computed at each call, as `String` does).
    */
   private var hash = 0
   override def hashCode: Int =
@@ -58,7 +58,7 @@ object Term:
    *  that a term's hash is the same on every platform (issue 58).
    */
   private final case class Hashed(value: BigInt):
-    override def hashCode: Int = ch.epfl.lara.lia.Rational.hash(value)
+    override def hashCode: Int = ch.epfl.lara.vik.lia.Rational.hash(value)
 
   /** A formula as a term: `Pred(t)` is `t` itself. */
   def boolean(formula: Formula): Term = formula match

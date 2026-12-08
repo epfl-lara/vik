@@ -1,6 +1,6 @@
 # LIA solver benchmarks
 
-[JMH](https://github.com/openjdk/jmh) benchmarks for `ch.epfl.lara.lia.Solver`, in [LiaBench.scala](../../src/main/scala/ch/epfl/lara/bench/lia/LiaBench.scala).
+[JMH](https://github.com/openjdk/jmh) benchmarks for `ch.epfl.lara.vik.lia.Solver`, in [LiaBench.scala](../../src/main/scala/ch/epfl/lara/vik/bench/lia/LiaBench.scala).
 
 ## Workloads
 

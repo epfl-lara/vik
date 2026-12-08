@@ -1,7 +1,5 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.lia
-
 /** A model of a `Sat` answer, taken from the engines before the solver unwound:
  *  values for the declared constants, and a finite graph per declared function
  *  — the applications the problem mentions, and a default.

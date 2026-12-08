@@ -1,10 +1,10 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.sexpr.SExpr
+import ch.epfl.lara.vik.smtlib.sexpr.SExpr
 
 /** A command of a lowered script: the player's instruction set, over the
  *  solver's [[Term]]s and [[Formula]]s. [[Lowering]] produces these from the
- *  surface commands of `ch.epfl.lara.smtlib`.
+ *  surface commands of `ch.epfl.lara.vik.smtlib`.
  */
 enum Command:
   case SetLogic(logic: String)

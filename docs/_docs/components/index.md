@@ -11,10 +11,10 @@ a SAT solver with a theory of its own, or a simplex over the integers, can depen
 
 | Module | What it is | Page |
 |---|---|---|
-| `ch.epfl.lara.egraph` | Congruence closure with backtracking, explanations, disequalities and rules | [The e-graph](egraph.md) |
-| `ch.epfl.lara.cdclt` | A CDCL SAT solver with a theory interface | [The CDCL(T) solver](cdclt.md) |
-| `ch.epfl.lara.lia` | A simplex over the integers with branch and bound | [The LIA solver](lia.md) |
-| `ch.epfl.lara.smtlib` (with `smtlib.sexpr`, the reader) | SMT-LIB 2 as written: the reader, sorts, terms, formulas, in and out | [The language](smtlib.md) |
+| `ch.epfl.lara.vik.egraph` | Congruence closure with backtracking, explanations, disequalities and rules | [The e-graph](egraph.md) |
+| `ch.epfl.lara.vik.cdclt` | A CDCL SAT solver with a theory interface | [The CDCL(T) solver](cdclt.md) |
+| `ch.epfl.lara.vik.lia` | A simplex over the integers with branch and bound | [The LIA solver](lia.md) |
+| `ch.epfl.lara.vik.smtlib` (with `smtlib.sexpr`, the reader) | SMT-LIB 2 as written: the reader, sorts, terms, formulas, in and out | [The language](smtlib.md) |
 | `ch.epfl.lara.vik` | The solver's trees and their lowering, the simplifier, the encoder, the theories, the solver and the session | [The solver](vik.md) |
 
 The [API documentation](../api/index.html) covers all of them.

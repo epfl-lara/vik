@@ -3,7 +3,7 @@ package ch.epfl.lara.vik
 import scala.collection.immutable.ArraySeq
 import scala.collection.mutable.{ArrayBuffer, HashMap}
 
-import ch.epfl.lara.egraph.{App, EClassId, EGraph, Rules}
+import ch.epfl.lara.vik.egraph.{App, EClassId, EGraph, Rules}
 
 /** Algebraic datatypes as rules of the e-graph (Barrett, Shikanian and Tinelli
  *  2007). The encoder registers the classes of the constructor, selector and

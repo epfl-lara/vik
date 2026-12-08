@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.Parser
+import ch.epfl.lara.vik.smtlib.Parser
 
 /** `get-value` and `get-model`: values computed from the model at the script's
  *  sorts, whatever the lowering minted on the way.

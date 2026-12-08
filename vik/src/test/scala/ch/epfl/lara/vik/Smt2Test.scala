@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.*
+import ch.epfl.lara.vik.smtlib.*
 import Formula.*
 
 class Smt2Test extends munit.FunSuite:

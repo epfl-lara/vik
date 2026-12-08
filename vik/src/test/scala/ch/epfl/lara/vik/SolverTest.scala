@@ -55,7 +55,7 @@ class SolverTest extends munit.FunSuite:
   test("arrays equal by extensionality under a function"):
     // Two arrays met only as the arguments of a function into an uninterpreted sort, into Bool, into an
     // array: equal by extensionality, so are the applications (issue 39).
-    def run(text: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(s"""
+    def run(text: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(s"""
       (declare-sort U 0)
       (declare-const a (Array Int Int)) (declare-const b (Array Int Int))
       (declare-fun f ((Array Int Int)) U) (declare-fun p ((Array Int Int)) Bool)
@@ -72,7 +72,7 @@ class SolverTest extends munit.FunSuite:
     // The pass that pairs the arrays under a function or a constructor ran only beside an arithmetic term
     // or a store; and the equalities it made got their witnesses only when the same round of the passes
     // emitted a clause, which the last two scripts' rounds do not, with or without an integer (issue 133).
-    def run(text: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(s"""
+    def run(text: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(s"""
       (declare-const a1 (Array Bool Bool)) (declare-const a2 (Array Bool Bool))
       (declare-const a3 (Array Bool Bool)) (declare-const a4 (Array Bool Bool))
       (declare-const a5 (Array Bool Bool))
@@ -110,7 +110,7 @@ class SolverTest extends munit.FunSuite:
         $setup
         (assert (not (= ($symbol $left) ($symbol $right))))
         (check-sat)"""
-      assertEquals(Session.run(ch.epfl.lara.smtlib.Parser.parse(script)), List("unsat"), script)
+      assertEquals(Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script)), List("unsat"), script)
 
   test("shared array equalities get witnesses after push and remain valid after pop"):
     val store = "(store a i (select a i))"
@@ -132,7 +132,7 @@ class SolverTest extends munit.FunSuite:
       (pop 1)
       (assert (not (= (f a) (f (store a 0 false)))))
       (check-sat)"""
-    assertEquals(Session.run(ch.epfl.lara.smtlib.Parser.parse(script)), List("sat", "unsat", "unsat", "sat"))
+    assertEquals(Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script)), List("sat", "unsat", "unsat", "sat"))
 
   test("store chains over the same base differ only at their write indices"):
     val script = """
@@ -147,7 +147,7 @@ class SolverTest extends munit.FunSuite:
       (pop 1)
       (assert (distinct (store (store a 0 x) 1 y) (store (store a 0 x) 1 x)))
       (check-sat)"""
-    assertEquals(Session.run(ch.epfl.lara.smtlib.Parser.parse(script)), List("unsat", "sat"))
+    assertEquals(Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script)), List("unsat", "sat"))
 
   test("an array equality shares reads that arrived in an earlier check"):
     val script = """
@@ -165,7 +165,7 @@ class SolverTest extends munit.FunSuite:
       (check-sat)
       (pop 1)
       (check-sat)"""
-    assertEquals(Session.run(ch.epfl.lara.smtlib.Parser.parse(script)), List("sat", "unsat", "sat"))
+    assertEquals(Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script)), List("sat", "unsat", "sat"))
 
   test("push and pop"):
     val s = Solver()
@@ -481,7 +481,7 @@ class SolverTest extends munit.FunSuite:
     // The first check encodes `a = (store a 1 (select a 1))` for the lemma on `(select a 0)`, with no
     // witness; the assertion after it found the literal made, and the second check was sat.
     assertEquals(
-      Session.run(ch.epfl.lara.smtlib.Parser.parse(
+      Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
         """(declare-fun a () (Array Int Bool))
           |(assert (select (store a 1 (select a 1)) 0)) (assert (select a 0)) (check-sat)
           |(assert (not (= a (store a 1 (select a 1))))) (check-sat)""".stripMargin
@@ -491,7 +491,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("constant arrays") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(script))
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script))
     val decls = "(declare-const a (Array Int Int)) (declare-const b (Array Int Int)) (declare-const i Int)"
     // The value at every index
     assertEquals(
@@ -578,7 +578,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("integer division and remainder by a numeral, and the absolute value") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
       "(declare-fun x () Int) (declare-fun y () Int) " + script
     ))
     assertEquals(
@@ -595,7 +595,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("the maps of arrays, of any operator") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
       "(define-sort B () (Array Int Int)) (declare-fun a () B) (declare-fun b () B) (declare-fun c () B) " +
         "(declare-fun i () Int) (declare-fun f (Int Int) Int) " +
         "(define-fun mx ((x Int) (y Int)) Int (ite (< x y) y x)) " + script
@@ -649,7 +649,7 @@ class SolverTest extends munit.FunSuite:
 
   test("the difference of bags, as Inox writes it") {
     // `max(0, a - b)` at every index: `(d + |d|) div 2` for the difference `d`, the 2 a constant array.
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
       "(define-sort B () (Array Int Int)) (declare-fun a () B) (declare-fun b () B) (declare-fun i () Int) " +
         "(define-fun diff ((x B) (y B)) B (let ((d ((_ map (- (Int Int) Int)) x y))) " +
         "((_ map (div (Int Int) Int)) ((_ map (+ (Int Int) Int)) d ((_ map (abs (Int) Int)) d)) ((as const B) 2)))) " +
@@ -669,7 +669,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("the Boolean maps of arrays") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
       "(define-sort S () (Array Int Bool)) (declare-fun a () S) (declare-fun b () S) (declare-fun c () S) " +
         "(declare-fun x () Int) (define-fun empty () S ((as const S) false)) " + script + " (check-sat)"
     ))
@@ -693,7 +693,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("a constant array or a map over any finite sort is read at its every value once the writes may fill it") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(script))
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script))
     val record = "(declare-datatypes ((R 0)) (((mk (fld (_ BitVec 1)))))) "
     val colors = "(declare-datatypes ((C 0)) (((r) (g) (b)))) "
     val f = "(define-fun f () (Array Bool Bool) ((as const (Array Bool Bool)) false)) "
@@ -765,7 +765,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("a map over a Boolean index is read at both values") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(script))
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script))
     assertEquals(play("(declare-const a (Array Bool Bool)) (assert (= a ((_ map not) a))) (check-sat)"), List("unsat"))
     assertEquals(
       play(
@@ -776,7 +776,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("a map's operator as it stands where the map is") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(script))
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script))
     // A constant that only the operator mentions is not the simplifier's to eliminate.
     assertEquals(
       play(
@@ -827,7 +827,7 @@ class SolverTest extends munit.FunSuite:
     )
     // A read at an element is refused: its instances would make indices without end.
     for operator <- List("g", "(select ((Array Int Int) Int) Int)") do
-      intercept[ch.epfl.lara.smtlib.Unsupported](play(
+      intercept[ch.epfl.lara.vik.smtlib.Unsupported](play(
         s"""(declare-const f (Array Int (Array Int Int))) (declare-const a (Array Int Int))
            |(declare-const b (Array Int Int)) (declare-const c (Array Int Int))
            |(define-fun g ((x Int)) Int (select b x))
@@ -839,7 +839,7 @@ class SolverTest extends munit.FunSuite:
   test("a map over arrays of arrays, of the sort of their elements, read at a fixed index") {
     // A witness between two element arrays is an index the map is read at, whose element there is
     // another array: the lemmas' equalities between elements get none until the final check asks.
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
       """(declare-const f (Array Int (Array Int Int))) (declare-const c (Array Int Int))
         |(define-fun g ((x (Array Int Int))) Int (select x 0)) (assert (= c ((_ map g) f)))""".stripMargin + script
     ))
@@ -863,7 +863,7 @@ class SolverTest extends munit.FunSuite:
   test("two arrays under a function, whose equality a lemma made first") {
     // The final check gives the two their equality atom and its witness, whoever encoded the
     // equality first: an application lemma (`a = s`) or a store's read-over-write (`s[j] = a[j]`).
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(script))
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script))
     assertEquals(
       play(
         """(declare-const a (Array Bool Int)) (declare-const b (Array Bool Int)) (declare-const i Bool)
@@ -902,7 +902,7 @@ class SolverTest extends munit.FunSuite:
   test("two arrays over a finite datatype, the same at every index, under a function") {
     // The final check compares array values by their normal form, over every value of a small finite
     // index sort: "0 with 1 at A" and "1 with 0 at B" are one array over `A | B`.
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
       """(declare-datatypes ((E 0)) (((A) (B)))) (declare-fun h ((Array E Int)) Int)
         |(declare-const x (Array E Int)) (declare-const y (Array E Int))""".stripMargin + script
     ))
@@ -925,7 +925,7 @@ class SolverTest extends munit.FunSuite:
   }
 
   test("a store or a constant array of a popped level, again after the pop") {
-    def play(script: String) = Session.run(ch.epfl.lara.smtlib.Parser.parse(script))
+    def play(script: String) = Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(script))
     for (inside, after) <- List(
         ("(select ((as const (Array Int Int)) 1) 0)", "((as const (Array Int Int)) 2)"),
         ("(select (store a 1 2) 1)", "(store a 1 2)")
@@ -944,7 +944,7 @@ class SolverTest extends munit.FunSuite:
   test("a script's own map!N and const!N are its own, beside the maps and constant arrays") {
     // Stainless writes an identifier `map` or `const` this way.
     assertEquals(
-      Session.run(ch.epfl.lara.smtlib.Parser.parse(
+      Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
         """(declare-fun map!1 () (Array Int Bool)) (declare-fun const!2 () (Array Int Bool))
           |(assert (= map!1 ((_ map not) const!2))) (assert (= const!2 ((as const (Array Int Bool)) true)))
           |(assert (select map!1 0)) (check-sat)""".stripMargin

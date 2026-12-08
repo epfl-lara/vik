@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.{Parser, Smt2Error, Unsupported}
+import ch.epfl.lara.vik.smtlib.{Parser, Smt2Error, Unsupported}
 import Formula.*
 import Term.*
 

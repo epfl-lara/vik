@@ -10,7 +10,7 @@ extraCSS:
 
 `ch.epfl.lara.vik` plugs the parts together, starting with its own trees: the solver's term language —
 integers in linear normal form — that the surface language of
-[`ch.epfl.lara.smtlib`](smtlib.md) cannot reach except through `Lowering`, one function from script to script.
+[`ch.epfl.lara.vik.smtlib`](smtlib.md) cannot reach except through `Lowering`, one function from script to script.
 The lowering is the compiler: names become indices and substitutions, chained atoms become pairwise
 bounds, a term-level `ite` a defined constant, rational literals defined `Real` constants,
 [bit-vectors](../theories/bit-vectors.md) linear integer arithmetic — and what the fragment excludes is
@@ -27,7 +27,7 @@ val s = Session()
 s.run("(declare-const x Int) (declare-const y Int)") // any commands, as text; the responses come back
 s.assert("(< x y)")                                  // in the scope the earlier pieces declared
 s.checkSat()                                         // Some(true); None for unknown
-s.assert(formula)                                    // a `ch.epfl.lara.smtlib.Formula`, lowered the same way
+s.assert(formula)                                    // a `ch.epfl.lara.vik.smtlib.Formula`, lowered the same way
 ```
 
 A `Session` keeps one parser, one lowering and one `Solver` alive together, so the declarations,
