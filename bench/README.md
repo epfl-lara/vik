@@ -1,6 +1,6 @@
 # Benchmarks
 
-One [JMH](https://github.com/openjdk/jmh) project for all the modules, in [src/main/scala/io/bovel/bench](src/main/scala/io/bovel/bench):
+One [JMH](https://github.com/openjdk/jmh) project for all the modules, in [src/main/scala/ch/epfl/lara/bench](src/main/scala/ch/epfl/lara/bench):
 a package per module with its benchmark class, and `evaluation` for the comparison with other solvers on SMT-LIB
 files. The workloads and the results are kept per module:
 
@@ -41,7 +41,7 @@ run by hand; "Fuzzing" in [CONTRIBUTING.md](../CONTRIBUTING.md) says how to run 
 [the evaluation](../docs/_docs/evaluation.md) end to end and rewrites the page in place; the chart of the
 page is drawn from those tables in the browser ([evaluation.js](../docs/_assets/js/evaluation.js)), so it
 follows them. The warm table is a
-JMH run of the suites of `io.bovel.bench.evaluation` — one per solver, `VikBench`, `Z3Bench` and `Z3TextBench`,
+JMH run of the suites of `ch.epfl.lara.bench.evaluation` — one per solver, `VikBench`, `Z3Bench` and `Z3TextBench`,
 `Cvc5Bench`, `PrincessBench`, `SmtInterpolBench`, each listing the instances it takes and, commented, the ones
 it does not and why. VIK and the other solvers are measured apart: the others are pinned, and a change to
 VIK does not move their times.
@@ -66,7 +66,7 @@ and on another machine; and `all` is the run to make when the columns of a table
 hours, the machine being shared.
 
 Every single measurement holds to a ten-second budget. A warm operation past it is halted by a watchdog
-([Budget.scala](src/main/scala/io/bovel/bench/evaluation/Budget.scala)) and noted on [timeouts.txt](timeouts.txt) —
+([Budget.scala](src/main/scala/ch/epfl/lara/bench/evaluation/Budget.scala)) and noted on [timeouts.txt](timeouts.txt) —
 committed, so the combination is refused on every later run and its cell reads 🐢. A solver that answers
 neither `sat` nor `unsat` is noted the same way — reporting its `unknown` as `unsat` made a solver that
 gave up look like one that decided — so the mark means "did not answer in ten seconds", either way; a fixed solver
@@ -99,7 +99,7 @@ list and a timeout: `find corpus -name '*.smt2' | grep -E <regex> > /tmp/list &&
 
 To compare two builds of VIK file by file, over the whole corpus or the part a regex selects, `vik.CorpusRun`
 runs the files warm in one JVM, several at a time, and writes the time and the answers of each to a tsv:
-`sbt "bench/runMain io.bovel.bench.vik.CorpusRun 5 16 3 target/corpus-run.tsv /stainless/"` gives each file
+`sbt "bench/runMain ch.epfl.lara.bench.vik.CorpusRun 5 16 3 target/corpus-run.tsv /stainless/"` gives each file
 5 s, on 16 threads, and keeps the third pass.
 
 Configuration (annotations in the benchmark classes): 3 forks, 5 warmup and 5 measurement iterations of 1 s each
@@ -125,8 +125,8 @@ costs come from a fit of the thread CPU time of the corpus files against their c
 its last column:
 
 ```sh
-sbt "bench/runMain io.bovel.bench.vik.CorpusRun 5 3 2 target/fuel-stainless.tsv /stainless/"
-sbt "bench/runMain io.bovel.bench.vik.CorpusRun 5 3 1 target/fuel-others.tsv ^(?!.*/stainless/)"
+sbt "bench/runMain ch.epfl.lara.bench.vik.CorpusRun 5 3 2 target/fuel-stainless.tsv /stainless/"
+sbt "bench/runMain ch.epfl.lara.bench.vik.CorpusRun 5 3 1 target/fuel-others.tsv ^(?!.*/stainless/)"
 bench/.venv/bin/python bench/fit-fuel.py target/fuel-stainless.tsv target/fuel-others.tsv
 ```
 

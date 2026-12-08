@@ -20,7 +20,7 @@ or the oracles do not agree on, and a model z3 cannot read, are counted but are 
 `run` fuzzes for the given time, then minimizes the findings (the check-sat alone if it shows the failure, or else
 the whole script; assertions dropped while the failure persists), writes DIR/report.md, the scripts under DIR/failures/ (and a few of each known shape under
 DIR/known/), and exits with 1 when a finding is not a known shape (KNOWN). VIK runs through the harness
-io.bovel.bench.vik.FuzzBatch, on the classpath `--classpath` gives or sbt prints (bench/runtimeClasspath); z3 and
+ch.epfl.lara.bench.vik.FuzzBatch, on the classpath `--classpath` gives or sbt prints (bench/runtimeClasspath); z3 and
 cvc5 are those of bench/native/bin (bench/fetch-native.sh, pinned versions) or else of the PATH. Python's
 standard library only.
 """
@@ -353,7 +353,7 @@ def standalone(check, model):
 def vik(classpath, paths, seconds=SECONDS):
     """VIK's responses to each script, through the harness: path -> lines."""
     try:
-        out = subprocess.run(["java", "-Xmx2g", "-cp", classpath, "io.bovel.bench.vik.FuzzBatch", str(seconds)] +
+        out = subprocess.run(["java", "-Xmx2g", "-cp", classpath, "ch.epfl.lara.bench.vik.FuzzBatch", str(seconds)] +
                              paths, capture_output=True, text=True, timeout=len(paths) * (seconds + 3) + 60).stdout
     except subprocess.TimeoutExpired as e:
         out = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
