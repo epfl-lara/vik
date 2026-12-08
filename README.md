@@ -12,7 +12,7 @@ performance. It should also be verification-friendly; verifying parts of VIK is 
 Performance still matters: the target is a factor of one to five of state-of-the-art solvers such as Z3 or cvc5 on
 typical instances, and ten or more on pathological ones is acceptable. Every optimization is measured before it is
 kept (see the [benchmarks](#benchmarks)), and several measured wins were dropped for readability (the feature
-tables of the [documentation site](https://matt.bovel.net/vik/) say which).
+tables of the [documentation site](https://epfl-lara.github.io/vik/) say which).
 
 ## Components
 
@@ -29,22 +29,22 @@ tables of the [documentation site](https://matt.bovel.net/vik/) say which).
 
 ## Documentation
 
-The [documentation site](https://matt.bovel.net/vik/) has the guide, with SMT-LIB snippets that run in the
-browser, a page per theory ([first-order logic](https://matt.bovel.net/vik/theories/first-order-logic.html),
-[uninterpreted functions](https://matt.bovel.net/vik/theories/uninterpreted-functions.html),
-[integer arithmetic](https://matt.bovel.net/vik/theories/integers.html),
-[algebraic datatypes](https://matt.bovel.net/vik/theories/datatypes.html),
-[bit-vectors](https://matt.bovel.net/vik/theories/bit-vectors.html)), a page per component with its API
-and its feature tables ([the e-graph](https://matt.bovel.net/vik/components/egraph.html),
-[the CDCL(T) solver](https://matt.bovel.net/vik/components/cdclt.html),
-[the LIA solver](https://matt.bovel.net/vik/components/lia.html),
-[the language](https://matt.bovel.net/vik/components/smtlib.html),
-[the solver](https://matt.bovel.net/vik/components/vik.html)), the
-[evaluation](https://matt.bovel.net/vik/evaluation.html) against z3, cvc5, princess and SMTInterpol, and the
-[API documentation](https://matt.bovel.net/vik/api/index.html). Its sources are in [docs/](docs), and
+The [documentation site](https://epfl-lara.github.io/vik/) has the guide, with SMT-LIB snippets that run in the
+browser, a page per theory ([first-order logic](https://epfl-lara.github.io/vik/theories/first-order-logic.html),
+[uninterpreted functions](https://epfl-lara.github.io/vik/theories/uninterpreted-functions.html),
+[integer arithmetic](https://epfl-lara.github.io/vik/theories/integers.html),
+[algebraic datatypes](https://epfl-lara.github.io/vik/theories/datatypes.html),
+[bit-vectors](https://epfl-lara.github.io/vik/theories/bit-vectors.html)), a page per component with its API
+and its feature tables ([the e-graph](https://epfl-lara.github.io/vik/components/egraph.html),
+[the CDCL(T) solver](https://epfl-lara.github.io/vik/components/cdclt.html),
+[the LIA solver](https://epfl-lara.github.io/vik/components/lia.html),
+[the language](https://epfl-lara.github.io/vik/components/smtlib.html),
+[the solver](https://epfl-lara.github.io/vik/components/vik.html)), the
+[evaluation](https://epfl-lara.github.io/vik/evaluation.html) against z3, cvc5, princess and SMTInterpol, and the
+[API documentation](https://epfl-lara.github.io/vik/api/index.html). Its sources are in [docs/](docs), and
 `sbt site` builds it.
 
-For usage, see [Getting started](https://matt.bovel.net/vik/getting-started.html): the command line, the
+For usage, see [Getting started](https://epfl-lara.github.io/vik/getting-started.html): the command line, the
 Scala API, and each module on its own.
 
 ## Requirements
@@ -105,8 +105,9 @@ sbt site
 python3 -m http.server --directory target/unidoc 8000
 ```
 
-CI builds the site on every push, keeps it as the `docs` artifact, and uploads it to the documentation server
-(`/vik`, over FTP, with `FTP_HOST`, `FTP_USER` and `FTP_PASS` as repository secrets).
+CI builds the site on every push and keeps it as the `docs` artifact. On `main`, the `pages` job publishes it at
+https://epfl-lara.github.io/vik/ through GitHub Pages, whose source in the repository's settings is "GitHub
+Actions".
 
 ### Playgrounds
 

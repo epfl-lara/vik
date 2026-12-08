@@ -44,7 +44,7 @@ with the `push` level that asserted it. After a `sat`, `(get-model)` prints a `d
 constant and function, and `(get-value (t ...))` evaluates terms under that model (a script that never asks
 pays nothing for models; in Scala, `solver.produceModels` says whether a `Sat` takes one). In Scala the same
 is `solver.unsatCore`, `solver.model()`, `model.value(term)` and `model.holds(formula)` on a
-[`ch.epfl.lara.vik.Solver`](https://matt.bovel.net/vik/api/ch/epfl/lara/vik.html), which keeps one engine across
+[`ch.epfl.lara.vik.Solver`](https://epfl-lara.github.io/vik/api/ch/epfl/lara/vik.html), which keeps one engine across
 the `check-sat`s of a script: what one check learns, the next one keeps.
 
 What a model holds: every declared constant, of every sort — an integer, a rational `(/ 1 3)`, a Boolean, an

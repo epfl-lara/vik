@@ -214,10 +214,6 @@ jobs:
 
 
   docs:
-    # One upload at a time: a mirror interleaved with another run's would mix versions on the server.
-    concurrency:
-      group: docs-upload
-      cancel-in-progress: false
     if: github.ref_type != 'tag' # a release tag runs only the tests and the publish
     runs-on: ubuntu-26.04
     steps:
@@ -228,63 +224,33 @@ jobs:
           java-version: 17
           cache: sbt
       - uses: sbt/setup-sbt@v1
-      - name: Documentation (the guide, with runnable snippets, and the API of the six modules)
+      - name: Documentation (the guide, with runnable snippets, and the API of the five modules)
         run: sbt --server site
       - uses: actions/upload-artifact@v7
         with:
           name: docs
           path: target/unidoc
-      - name: The release of the runner's image, for the key of the cache below
-        id: image
-        run: echo "release=$(. /etc/os-release && echo "$VERSION_ID")" >> "$GITHUB_OUTPUT"
-      - name: The package of lftp, cached by the release it installs on
-        # The upload needs lftp, which the image does not have, and apt's mirrors do not always answer a
-        # runner: on 2026-11-11 their names did not resolve for two attempts of this job, twenty minutes,
-        # the documentation built. lftp is one package, its dependencies being in the image, so the file
-        # is kept, and apt is asked only when there is none or it no longer installs.
-        uses: actions/cache@v6
-        with:
-          path: ~/lftp
-          key: lftp-ubuntu-${{ steps.image.outputs.release }}-${{ runner.arch }}
-      - name: lftp
-        # On pull requests too: what the upload needs is then known to install before the merge.
-        run: |
-          deb=$(ls ~/lftp/lftp_*.deb 2>/dev/null || true)
-          if [ -z "$deb" ] || ! sudo dpkg -i "$deb"; then
-            rm -rf ~/lftp && mkdir ~/lftp && cd ~/lftp
-            # The hosts of apt that the runner's resolver does not know get their address from a public one:
-            # on 2026-11-11 it knew every name but theirs for more than half an hour ("Temporary failure
-            # resolving"), four attempts of this job. apt still checks what it downloads against its
-            # signed lists, whatever address served it.
-            hosts=$({ cat /etc/apt/apt-mirrors.txt; apt-get download --print-uris lftp; } 2>/dev/null |
-              grep -oE "https?://[^/' ]+" | sed 's|.*//||' | sort -u)
-            for host in $hosts; do
-              getent hosts "$host" > /dev/null && continue
-              address=$(curl -s --max-time 10 -H 'accept: application/dns-json' \
-                "https://1.1.1.1/dns-query?name=$host&type=A" |
-                jq -r '[.Answer[]? | select(.type == 1) | .data][0] // empty')
-              echo "the runner's resolver does not know $host: ${address:-and 1.1.1.1 gave no address}"
-              [ -z "$address" ] || echo "$address $host" | sudo tee -a /etc/hosts > /dev/null
-            done
-            sudo apt-get update -qq
-            apt-get download -qq lftp
-            sudo dpkg -i lftp_*.deb
-          fi
-          lftp --version | sed -n 1p
-      - name: Upload to the documentation server
-        # `--ignore-time`: Scaladoc writes every page afresh on every build, so their times always differ
-        # and the mirror sent all of them, 19 MB, four minutes. Sizes it is, which leaves a page whose
-        # length did not change behind — rare for HTML, and the price of comparing content over FTP.
+      - name: The site for GitHub Pages
         if: github.ref == 'refs/heads/main'
-        env:
-          FTP_HOST: ${{ secrets.FTP_HOST }}
-          FTP_USER: ${{ secrets.FTP_USER }}
-          FTP_PASS: ${{ secrets.FTP_PASS }}
-        run: |
-          # The directory may already be there, and this server answers 550 to `mkdir` then: best effort.
-          lftp -c "set ssl:verify-certificate no; open -u \"$FTP_USER\",\"$FTP_PASS\" \"$FTP_HOST\"; mkdir -p /vik" || true
-          lftp -c "
-            set cmd:fail-exit yes;
-            set ssl:verify-certificate no;
-            open -u \"$FTP_USER\",\"$FTP_PASS\" \"$FTP_HOST\";
-            mirror --reverse --delete --no-perms --parallel=4 --verbose --ignore-time target/unidoc /vik"
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/unidoc
+
+  pages:
+    # Publishes the docs job's build of main at https://epfl-lara.github.io/vik/. Only main may deploy to the
+    # `github-pages` environment. One deployment runs at a time, and the latest push waits for it.
+    if: github.ref == 'refs/heads/main'
+    needs: docs
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-26.04
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
