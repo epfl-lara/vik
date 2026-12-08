@@ -1,7 +1,7 @@
 val scala3Version = "3.10.1"
 
 // In sbt 2, bare settings are common settings injected into all subprojects.
-organization := "io.bovel"
+organization := "ch.epfl.lara"
 
 // Publishing to Maven Central (through the Sonatype Central Portal): the version comes from the git
 // tag (sbt-dynver: pushing `v0.1.0` publishes 0.1.0), signing and upload are sbt-ci-release in the
