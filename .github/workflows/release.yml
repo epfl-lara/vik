@@ -3,16 +3,16 @@
 #
 # Triggered manually from the Actions UI (or `gh workflow run release.yml -f version=v0.1.0`), on the branch or
 # commit to release (usually `main`), which must have passed CI. Given a version vX.Y.Z, it:
-#   1. Creates an annotated tag vX.Y.Z on the current commit and pushes it. sbt-dynver reads the version from
-#      that tag, so the tag comes first.
-#   2. Creates a GitHub release for that tag, with notes generated from the pull requests merged since the
+#   1. Signs and publishes that version to Maven Central. sbt-dynver reads the version from the tag vX.Y.Z, which
+#      the workflow first creates, annotated, on the current commit in the runner's checkout.
+#   2. Pushes the tag.
+#   3. Creates a GitHub release for that tag, with notes generated from the pull requests merged since the
 #      previous release.
-#   3. Signs and publishes that version to Maven Central. It comes last because it is the one step that cannot
-#      be undone: a version on Maven Central stays there.
+# The tag and the release come only after the publication, so a GitHub release is always on Maven Central too.
 #
-# With mode `upload`, it tags the commit in the runner's checkout only, and uploads the artifacts to the Central
-# Portal (https://central.sonatype.com/publishing/deployments) without publishing them, to inspect them and
-# publish or drop them there. It then pushes no tag and creates no release.
+# With mode `upload`, it only uploads the artifacts to the Central Portal
+# (https://central.sonatype.com/publishing/deployments), to inspect them and publish or drop them there. It then
+# pushes no tag and creates no release.
 #
 # A run can be repeated after a failure: a tag already on the commit, a release that exists and a version that is
 # already on Maven Central are each left as they are.
@@ -86,7 +86,7 @@ jobs:
             exit 1
           fi
       - name: Tag the commit
-        # In the runner's checkout, before sbt starts, which reads the version from the tag. Pushed below, in mode release.
+        # In the runner's checkout, before sbt starts, which reads the version from the tag. Pushed once published.
         run: |
           if ! git rev-parse -q --verify "refs/tags/$TAG" > /dev/null; then
             git config user.name "github-actions[bot]"
@@ -109,15 +109,6 @@ jobs:
           else
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Push the tag and create the GitHub release
-        if: inputs.mode == 'release'
-        run: |
-          git push origin "refs/tags/$TAG" # does nothing if a previous run pushed it
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            echo "Release $TAG already exists"
-          else
-            gh release create "$TAG" --title "VIK $VERSION" --generate-notes --verify-tag
-          fi
       - name: Import the signing key
         if: steps.published.outputs.already == 'false'
         uses: crazy-max/ghaction-import-gpg@v7
@@ -125,8 +116,9 @@ jobs:
           gpg_private_key: ${{ secrets.PGP_SECRET }}
           passphrase: ${{ secrets.PGP_PASSPHRASE }}
       - name: Publish to Maven Central
-        # `publishSignedAll` signs the fifteen rows and stages them in target/sona-staging; `sonaRelease` uploads
-        # them as one deployment and publishes it, `sonaUpload` only uploads it.
+        # `publishSignedAll` signs the fifteen rows and stages them in target/sona-staging. `sonaRelease` uploads
+        # them as one deployment and returns once the Portal has published it (state PUBLISHED, or fails on FAILED);
+        # `sonaUpload` returns once it is validated.
         if: steps.published.outputs.already == 'false'
         env:
           PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
@@ -135,8 +127,17 @@ jobs:
         run: |
           if [ "$MODE" = "upload" ]; then
             sbt --server -batch "publishSignedAll; sonaUpload"
-            echo "::notice::VIK $VERSION uploaded: publish or drop it in the Central Portal. No tag or release was pushed."
+            echo "::notice::VIK $VERSION uploaded: publish or drop it in the Central Portal. No tag or release was created."
           else
             sbt --server -batch "publishSignedAll; sonaRelease"
-            echo "::notice::VIK $VERSION released; it shows up on Maven Central within about 30 minutes"
+            echo "::notice::VIK $VERSION published to Maven Central; search.maven.org can take a while longer to list it"
+          fi
+      - name: Push the tag and create the GitHub release
+        if: inputs.mode == 'release'
+        run: |
+          git push origin "refs/tags/$TAG" # does nothing if a previous run pushed it
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists"
+          else
+            gh release create "$TAG" --title "VIK $VERSION" --generate-notes --verify-tag
           fi
