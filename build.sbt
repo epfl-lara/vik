@@ -355,8 +355,8 @@ addCommandAlias(
     "smtlibNative/Test/compile"
 )
 
-// The five modules' fifteen rows, signed and staged for the Central Portal (`sonaRelease` or `sonaUpload` then sends
-// them, see .github/workflows/release.yml). The root aggregates the JVM rows only, so `publishSigned` would miss the
+// The five modules' fifteen rows, signed and staged for the Central Portal (`sonaRelease` then sends them, see
+// .github/workflows/release.yml). The root aggregates the JVM rows only, so `publishSigned` would miss the
 // Scala.js and Scala Native ones.
 addCommandAlias(
   "publishSignedAll",

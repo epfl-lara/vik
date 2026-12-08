@@ -10,10 +10,6 @@
 #      previous release.
 # The tag and the release come only after the publication, so a GitHub release is always on Maven Central too.
 #
-# With mode `upload`, it only uploads the artifacts to the Central Portal
-# (https://central.sonatype.com/publishing/deployments), to inspect them and publish or drop them there. It then
-# pushes no tag and creates no release.
-#
 # A run can be repeated after a failure: a tag already on the commit, a release that exists and a version that is
 # already on Maven Central are each left as they are.
 #
@@ -30,11 +26,6 @@ on:
       version:
         description: "Version to release, with a leading v (e.g. v0.1.0)"
         required: true
-      mode:
-        description: "release: tag, create the GitHub release, then publish; upload: only upload to the Central Portal, to inspect it there"
-        type: choice
-        options: [release, upload]
-        default: release
 
 permissions:
   contents: write # to push the tag and create the release
@@ -47,13 +38,12 @@ concurrency:
 
 jobs:
   release:
-    name: Release ${{ inputs.version }} (${{ inputs.mode }})
+    name: Release ${{ inputs.version }}
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     environment: release
     env:
       TAG: ${{ inputs.version }}
-      MODE: ${{ inputs.mode }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -117,23 +107,16 @@ jobs:
           passphrase: ${{ secrets.PGP_PASSPHRASE }}
       - name: Publish to Maven Central
         # `publishSignedAll` signs the fifteen rows and stages them in target/sona-staging. `sonaRelease` uploads
-        # them as one deployment and returns once the Portal has published it (state PUBLISHED, or fails on FAILED);
-        # `sonaUpload` returns once it is validated.
+        # them as one deployment and returns once the Portal has published it (state PUBLISHED, or fails on FAILED).
         if: steps.published.outputs.already == 'false'
         env:
           PGP_PASSPHRASE: ${{ secrets.PGP_PASSPHRASE }}
           SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
           SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
         run: |
-          if [ "$MODE" = "upload" ]; then
-            sbt --server -batch "publishSignedAll; sonaUpload"
-            echo "::notice::VIK $VERSION uploaded: publish or drop it in the Central Portal. No tag or release was created."
-          else
-            sbt --server -batch "publishSignedAll; sonaRelease"
-            echo "::notice::VIK $VERSION published to Maven Central; search.maven.org can take a while longer to list it"
-          fi
+          sbt --server -batch "publishSignedAll; sonaRelease"
+          echo "::notice::VIK $VERSION published to Maven Central; search.maven.org can take a while longer to list it"
       - name: Push the tag and create the GitHub release
-        if: inputs.mode == 'release'
         run: |
           git push origin "refs/tags/$TAG" # does nothing if a previous run pushed it
           if gh release view "$TAG" > /dev/null 2>&1; then
