@@ -2,7 +2,7 @@ package ch.epfl.lara.vik
 
 import scala.util.Random
 
-import ch.epfl.lara.smtlib.Parser
+import ch.epfl.lara.vik.smtlib.Parser
 
 /** The lowering of bit-vector arithmetic to integers: hand cases, and random
  *  4-bit expressions whose value under an assignment is computed directly and

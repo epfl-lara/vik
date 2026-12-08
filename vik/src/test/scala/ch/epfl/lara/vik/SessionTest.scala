@@ -1,7 +1,7 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.Term.Const
-import ch.epfl.lara.smtlib as s2
+import ch.epfl.lara.vik.smtlib.Term.Const
+import ch.epfl.lara.vik.smtlib as s2
 
 class SessionTest extends munit.FunSuite:
   test("commands arrive piece by piece, each in the scope of the earlier ones") {

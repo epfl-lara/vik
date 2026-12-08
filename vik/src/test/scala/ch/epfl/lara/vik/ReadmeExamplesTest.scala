@@ -2,7 +2,7 @@ package ch.epfl.lara.vik
 
 import scala.collection.immutable.ArraySeq
 
-import ch.epfl.lara.smtlib.{Parser, Printer}
+import ch.epfl.lara.vik.smtlib.{Parser, Printer}
 import Term.{App, Const, Num}
 
 /** The examples of the README's Usage section, as written there. */
@@ -55,7 +55,7 @@ class ReadmeExamplesTest extends munit.FunSuite:
     assertEquals(Parser.parse(Printer.print(script)), script)
 
   test("cdclt alone"):
-    import ch.epfl.lara.cdclt.{Lit, Solver as Sat}
+    import ch.epfl.lara.vik.cdclt.{Lit, Solver as Sat}
     val sat = Sat(numVars = 3)
     sat.addClause(Lit(0), Lit(1))
     sat.addClause(Lit(0, false), Lit(2))
@@ -67,7 +67,7 @@ class ReadmeExamplesTest extends munit.FunSuite:
     assert((model(0) || model(1)) && (!model(0) || model(2)) && (!model(1) || !model(2)))
 
   test("egraph alone"):
-    import ch.epfl.lara.egraph.{App, EGraph}
+    import ch.epfl.lara.vik.egraph.{App, EGraph}
     val eg = EGraph()
     val (f, a, b) = (eg.newClass(), eg.newClass(), eg.newClass())
     val (fa, fb) = (eg.add(App(f, ArraySeq(a))), eg.add(App(f, ArraySeq(b))))
@@ -82,7 +82,7 @@ class ReadmeExamplesTest extends munit.FunSuite:
     assertEquals(eg.conflict, None)
 
   test("lia alone"):
-    import ch.epfl.lara.lia.Solver as Lia
+    import ch.epfl.lara.vik.lia.Solver as Lia
     val lia = Lia()
     val (x, y) = (lia.newVar(), lia.newVar())
     val s = lia.newSlack(List((BigInt(2), x), (BigInt(2), y)))

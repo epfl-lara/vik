@@ -5,7 +5,7 @@
 - KISS: Keep It Short and Simple.
 - Commit messages start with an imperative verb. Short and clear. First line less than 60 chars. Markdown welcome. Example: prefer ``Move `Simplifier` to `vik` `` to `The simplifier joins the solver`. See [How to write a git commit message](https://cbea.ms/git-commit/).
 - Format the sources and the build before pushing: `sbt formatAll`. CI checks `formatCheckAll`. Both cover the projects outside the root aggregate (`bench`, `smtlibutils`, the playgrounds, `graal`), which `scalafmtAll` alone skips.
-- Every fixed bug gets a witness: a corpus file under `corpus/<logic>/vik/` or a unit test, and `Fixes #N` in the commit. `CorpusTest` checks every model of the corpus against its script's assertions (`Session`'s `checkModels`, `(set-option :check-models true)`), and a file whose model fails today has a `model:` line in `corpus/ignore.txt` naming its issue. `smtlibutils/runMain ch.epfl.lara.smtlib.ignorestamp` updates that list after a change: it removes the lines of the files that pass now and adds the ones that fail. `bench/runMain ch.epfl.lara.bench.evaluation.SolverCheck` and `ModelCheck` check answers and models against other solvers; run `smtlibutils/runMain ch.epfl.lara.smtlib.expectstamp` after a change to outputs, and review its diff.
+- Every fixed bug gets a witness: a corpus file under `corpus/<logic>/vik/` or a unit test, and `Fixes #N` in the commit. `CorpusTest` checks every model of the corpus against its script's assertions (`Session`'s `checkModels`, `(set-option :check-models true)`), and a file whose model fails today has a `model:` line in `corpus/ignore.txt` naming its issue. `smtlibutils/runMain ch.epfl.lara.vik.smtlib.ignorestamp` updates that list after a change: it removes the lines of the files that pass now and adds the ones that fail. `bench/runMain ch.epfl.lara.vik.bench.evaluation.SolverCheck` and `ModelCheck` check answers and models against other solvers; run `smtlibutils/runMain ch.epfl.lara.vik.smtlib.expectstamp` after a change to outputs, and review its diff.
 
 ## Fuzzing
 
@@ -27,7 +27,8 @@ A run prints its seed and commit. A script depends on the seed, its index and `b
 A release is a git tag: `git tag v0.1.0 && git push origin v0.1.0`. The CI's `publish` job then signs
 and uploads the five library modules (JVM, Scala.js and Scala Native rows) to Maven Central under
 `ch.epfl.lara`, with the tag's version (sbt-ci-release; the version between tags is a snapshot and is
-never published by the CI). The API documentation is in the javadoc jars of the JVM rows only. The
+never published by the CI). The artifacts are `vik`, `vik-smtlib`, `vik-egraph`, `vik-cdclt` and
+`vik-lia`, and their packages are `ch.epfl.lara.vik` and its subpackages. The API documentation is in the javadoc jars of the JVM rows only. The
 Scala.js and Scala Native rows have the same sources, and their javadoc jars are empty.
 
 One-time setup, done once by the owner:

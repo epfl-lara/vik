@@ -8,13 +8,13 @@ extraCSS:
 
 # The CDCL(T) solver
 
-A CDCL SAT solver with a theory interface: `ch.epfl.lara.cdclt`. It decides the propositional structure of the
+A CDCL SAT solver with a theory interface: `ch.epfl.lara.vik.cdclt`. It decides the propositional structure of the
 [formulas](../theories/first-order-logic.md), and asks a theory about the atoms.
 
 ## Using it
 
 ```scala
-import ch.epfl.lara.cdclt.{Lit, Solver, Theory}
+import ch.epfl.lara.vik.cdclt.{Lit, Solver, Theory}
 
 val solver = Solver(numVars = 3)
 solver.addClause(Lit(0), Lit(1))

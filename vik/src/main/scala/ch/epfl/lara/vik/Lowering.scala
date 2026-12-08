@@ -2,22 +2,22 @@ package ch.epfl.lara.vik
 
 import scala.collection.mutable.{ArrayBuffer, HashMap, HashSet}
 
-import ch.epfl.lara.smtlib.{ArithOp, BvCmpOp, BvOp}
-import ch.epfl.lara.smtlib as s2
+import ch.epfl.lara.vik.smtlib.{ArithOp, BvCmpOp, BvOp}
+import ch.epfl.lara.vik.smtlib as s2
 import Formula.*
 import Term.*
 
-/** Lowers a surface script (`ch.epfl.lara.smtlib`) to the solver's language:
- *  the one function from the language the parser reads to the trees the solver
- *  plays — a [[Session]] applies it, and `ch.epfl.lara.vik.lower` prints its
- *  result. This is where the surface language's conveniences are compiled away
- *  and where the fragment line is drawn, with a message:
+/** Lowers a surface script (`ch.epfl.lara.vik.smtlib`) to the solver's
+ *  language: the one function from the language the parser reads to the trees
+ *  the solver plays — a [[Session]] applies it, and `ch.epfl.lara.vik.lower`
+ *  prints its result. This is where the surface language's conveniences are
+ *  compiled away and where the fragment line is drawn, with a message:
  *    - `let` names become substitutions; `define-fun` macros are expanded at
  *      their uses;
  *    - `+`, `-` and `*` by a literal become the linear normal form; rational
  *      literals and divisions become defined `Real` constants; `div`, `mod`,
  *      `abs` and nonlinear multiplication are rejected
- *      ([[ch.epfl.lara.smtlib.Unsupported]]);
+ *      ([[ch.epfl.lara.vik.smtlib.Unsupported]]);
  *    - chained `=`, `distinct` and comparisons become pairwise bounds on
  *      numbers and bit-vectors, equalities and disequalities elsewhere;
  *    - a term-level `ite` becomes a fresh constant with two defining assertions
@@ -212,7 +212,7 @@ private final class Lowerer:
   private def eval(t: s2.Term, model: Model, scope: Scope): Term = t match
     case s2.Term.Numeral(v) => Num(v)
     case s2.Term.Decimal(unscaled, scale) =>
-      Model.rationalTerm(ch.epfl.lara.lia.Rational(unscaled, BigInt(10).pow(scale)))
+      Model.rationalTerm(ch.epfl.lara.vik.lia.Rational(unscaled, BigInt(10).pow(scale)))
     case s2.Term.Bits(v, _) => Num(v)
     case s2.Term.Const(name) =>
       scope.values.get(name) match
@@ -243,7 +243,7 @@ private final class Lowerer:
           number(values.reduceLeft { (a, b) =>
             if !b.isZero then a / b
             else
-              divisionByZero.fold(ch.epfl.lara.lia.Rational.zero)(f =>
+              divisionByZero.fold(ch.epfl.lara.vik.lia.Rational.zero)(f =>
                 rational(model.value(App(Const(f), List(number(a)))))
               )
           })
@@ -342,16 +342,16 @@ private final class Lowerer:
     case s2.Formula.Let(bindings, body) => truth(body, model, bindAll(bindings, model, scope))
     case s2.Formula.Pred(t) => eval(t, model, scope) == Bool(True)
 
-  private def rational(value: Term): ch.epfl.lara.lia.Rational = value match
-    case Num(v) => ch.epfl.lara.lia.Rational(v)
-    case App(Const("/"), List(Num(p), Num(q))) => ch.epfl.lara.lia.Rational(p) / ch.epfl.lara.lia.Rational(q)
+  private def rational(value: Term): ch.epfl.lara.vik.lia.Rational = value match
+    case Num(v) => ch.epfl.lara.vik.lia.Rational(v)
+    case App(Const("/"), List(Num(p), Num(q))) => ch.epfl.lara.vik.lia.Rational(p) / ch.epfl.lara.vik.lia.Rational(q)
     case other => throw s2.Smt2Error(s"not a number: $other")
 
   private def integer(value: Term): BigInt = value match
     case Num(v) => v
     case other => throw s2.Smt2Error(s"not a bit-vector: $other")
 
-  private def number(r: ch.epfl.lara.lia.Rational): Term = Model.rationalTerm(r)
+  private def number(r: ch.epfl.lara.vik.lia.Rational): Term = Model.rationalTerm(r)
 
   /** A bit-vector operation on values, as SMT-LIB defines it — the divisions by
    *  zero included: `bvudiv` by zero is all ones, `bvurem` by zero the
@@ -424,7 +424,7 @@ private final class Lowerer:
   def fold(model: Model, definitions: List[Formula]): Model =
     val withRationals = rationalValues.foldLeft(model) {
       case (m, (Const(name), (p, q))) =>
-        val value = Model.rationalTerm(ch.epfl.lara.lia.Rational(p) / ch.epfl.lara.lia.Rational(q))
+        val value = Model.rationalTerm(ch.epfl.lara.vik.lia.Rational(p) / ch.epfl.lara.vik.lia.Rational(q))
         m.copy(constants = m.constants + (name -> value))
       case (m, _) => m
     }

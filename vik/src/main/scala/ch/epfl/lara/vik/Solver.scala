@@ -5,10 +5,8 @@ import scala.collection.mutable.{ArrayBuffer, HashMap, HashSet}
 import scala.util.boundary
 import scala.util.boundary.break
 
-import ch.epfl.lara.cdclt
-import ch.epfl.lara.cdclt.{Lit, Theory}
-import ch.epfl.lara.egraph.{App, EClassId, EGraph, NoRules}
-import ch.epfl.lara.lia
+import ch.epfl.lara.vik.cdclt.{Lit, Theory}
+import ch.epfl.lara.vik.egraph.{App, EClassId, EGraph, NoRules}
 
 /** An SMT solver for quantifier-free formulas over equality with uninterpreted
  *  functions and linear integer arithmetic: `assert` formulas, `push` and `pop`
@@ -16,8 +14,8 @@ import ch.epfl.lara.lia
  *  all levels (see [[Simplifier]], unless `simplify` is false) and encodes them
  *  afresh into a [[cdclt.Solver]] (Tseitin encoding, one CDCL(T) variable per
  *  distinct atom and per compound subformula) with a [[UfTheory]] over an
- *  [[ch.epfl.lara.egraph.EGraph]] for the equalities and a [[LiaTheory]] over a
- *  [[lia.Solver]] for the bounds. The theories are combined by the model
+ *  [[ch.epfl.lara.vik.egraph.EGraph]] for the equalities and a [[LiaTheory]]
+ *  over a [[lia.Solver]] for the bounds. The theories are combined by the model
  *  (model-based theory combination, de Moura and Bjørner 2008): a candidate of
  *  the search is checked against its model, which gives every e-class one value
  *  and every function one result per argument values, and where it does not,
@@ -89,7 +87,7 @@ final class Solver(val simplify: Boolean = true):
    */
   def declare(name: String, argSorts: List[Sort], sort: Sort, auxiliary: Boolean = false): Unit =
     if encoder != null && encoder.nn.introducedName(name) then
-      throw ch.epfl.lara.smtlib.Smt2Error(s"$name: a name the solver uses; pick another")
+      throw ch.epfl.lara.vik.smtlib.Smt2Error(s"$name: a name the solver uses; pick another")
     // A name the live encoder knows at another sort — declared again after the pop of its level (issue
     // 40): the encoder's sort, class and variable for it are the old symbol's, so it is rebuilt.
     if encoder != null && encoded.get(name).exists(_ != (argSorts, sort)) then dirty = true
@@ -1275,7 +1273,7 @@ private final class Encoder(
   private def arraySymbols(sort: Sort, index: Sort, element: Sort): (Term, Term) =
     def find(test: String => Boolean, declared: Sort): Term =
       declarations.collectFirst { case (name, (Nil, s)) if test(name) && s == declared => Term.Const(name) }
-        .getOrElse(throw ch.epfl.lara.smtlib.Smt2Error(s"no constant array or store for the values of $sort"))
+        .getOrElse(throw ch.epfl.lara.vik.smtlib.Smt2Error(s"no constant array or store for the values of $sort"))
     (
       find(Names.isConstArray, Sort.fun(List(element), sort)),
       find(Names.isStore, Sort.fun(List(sort, index, element), sort))
@@ -1339,7 +1337,7 @@ private final class Encoder(
     // function of them, defined there (see [[Pointwise]]). The index beyond the writes is one of
     // them: it settles the map away from the indices read, as for a constant array.
     for case m @ Term.App(Term.Const(name), arrays) <- mapTerms.toList do
-      val pointwise = maps.getOrElse(name, throw ch.epfl.lara.smtlib.Smt2Error(s"$name: a map with no operator"))
+      val pointwise = maps.getOrElse(name, throw ch.epfl.lara.vik.smtlib.Smt2Error(s"$name: a map with no operator"))
       val sort = sortOf(m)
       val elementSort = applied(sort, 1)
       settling(sort.arrow.get._1.head).foreach(index(sort, _))

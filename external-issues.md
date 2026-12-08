@@ -377,13 +377,13 @@ Version: `0.5.x`, as the build uses it.
   later the same day, the `lia` binary, there after every one of its suites had reported passing. The same
   commit's other jobs pass, the run before and the run after pass, and the same tests pass locally: the
   crash follows no test, and lands in whichever binary the runner is in.
-- **Reproduced** (2026-09-04): `liaNative/testOnly ch.epfl.lara.lia.SolverTest` in a loop, on two cores
+- **Reproduced** (2026-09-04): `liaNative/testOnly ch.epfl.lara.vik.lia.SolverTest` in a loop, on two cores
   (`taskset -c 0,1`), crashes about once in 25 runs. The suite is deterministic — its random systems are
   seeded — so an intermittent crash is the runtime, not the search; `si_addr=(nil)` is a null dereference,
   which Scala Native does not check and the JVM would report as an exception.
 - **Cause: the default garbage collector, immix.** Its rate depends on what the program allocates, not on
   what it computes, which is how a suite whose result is the same every run crashes sometimes and not
-  others. Counts, each of `liaNative/testOnly ch.epfl.lara.lia.SolverTest` on two cores:
+  others. Counts, each of `liaNative/testOnly ch.epfl.lara.vik.lia.SolverTest` on two cores:
 
   | Build | Crashes |
   |---|---:|

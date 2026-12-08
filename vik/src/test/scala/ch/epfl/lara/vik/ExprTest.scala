@@ -1,6 +1,6 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.lia.Rational
+import ch.epfl.lara.vik.lia.Rational
 
 /** The terms' hashes: the same on every platform, so that the hash maps of the
  *  encoder iterate in one order everywhere and a model does not depend on where

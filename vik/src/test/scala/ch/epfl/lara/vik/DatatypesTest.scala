@@ -1,8 +1,8 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.*
-import ch.epfl.lara.smtlib.Formula.*
-import ch.epfl.lara.smtlib.Term.*
+import ch.epfl.lara.vik.smtlib.*
+import ch.epfl.lara.vik.smtlib.Formula.*
+import ch.epfl.lara.vik.smtlib.Term.*
 
 /** Datatype declarations: parsed, represented, printed; refused at `check-sat`
  *  until the theory exists.

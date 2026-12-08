@@ -144,7 +144,7 @@ jobs:
       - name: Compile (the benchmarks)
         run: sbt --server "bench/Jmh/compile"
       - name: The replays against the hand-written corpus files (VIK, every check-sat against its status)
-        run: sbt --server "bench/runMain ch.epfl.lara.bench.evaluation.SolverCheck /vik/ vik"
+        run: sbt --server "bench/runMain ch.epfl.lara.vik.bench.evaluation.SolverCheck /vik/ vik"
       - name: The solver as a GraalVM native image
         run: bench/graal.sh
       - name: JMH dry run, every class and method on one instance

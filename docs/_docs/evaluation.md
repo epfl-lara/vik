@@ -37,7 +37,7 @@ arrays too. The fifteen were chosen to spread over the time VIK takes on them, f
 budget, to hold the sessions the solver's recent changes move the most, faster and slower, and to hold sessions
 where z3 is far ahead of VIK. They are picked, not sampled: the changes they were chosen for move them more
 than they move Stainless's sessions as a whole, and a claim about Stainless is to be measured on all 3 580
-([`CorpusRun`](https://github.com/epfl-lara/vik/blob/main/bench/src/main/scala/ch/epfl/lara/bench/vik/CorpusRun.scala)
+([`CorpusRun`](https://github.com/epfl-lara/vik/blob/main/bench/src/main/scala/ch/epfl/lara/vik/bench/vik/CorpusRun.scala)
 with `/stainless/`).
 Thirty of the sixty-five are incremental scripts — several `check-sat`s under
 `push`/`pop` or `check-sat-assuming`, the
@@ -193,7 +193,7 @@ raw data linked below, and in the table on request: the `--columns` option of `b
 columns are not shown, the API being the faster side on nearly every instance, and the gap being the
 parser. Each of the five
 replays is checked against the solver's own front end run in process on the same text
-([`ReplayCheck.scala`](https://github.com/epfl-lara/vik/blob/main/bench/src/main/scala/ch/epfl/lara/bench/evaluation/ReplayCheck.scala)):
+([`ReplayCheck.scala`](https://github.com/epfl-lara/vik/blob/main/bench/src/main/scala/ch/epfl/lara/vik/bench/evaluation/ReplayCheck.scala)):
 the same answers, and a time within a factor of two — so what the solver receives is what its own parser
 would have built, down to the order in which princess's parser flattens a nested `or` or `+` (handed the
 same operands in another order, it took 27 s on `MESI_i4` where its parser takes 0.2 s; see
@@ -400,7 +400,7 @@ A run leaves its CSV files in `bench/results/evaluation`, VIK's apart from the o
 solver and instance, and the tables are rebuilt from these files.
 
 `bench/evaluation-instances.txt` lists the instances, in the order of both tables; the warm suites, one per
-solver in `bench/src/main/scala/ch/epfl/lara/bench/evaluation`, list the instances each solver takes and,
+solver in `bench/src/main/scala/ch/epfl/lara/vik/bench/evaluation`, list the instances each solver takes and,
 commented, the ones it does not and why (the blanked cells); `bench/timeouts.txt` is the ledger of the warm
 combinations past the ten-second budget, never run again — so a change that brings one under the budget
 removes its line, or its cell stays 🐢.

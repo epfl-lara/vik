@@ -1,8 +1,8 @@
 package ch.epfl.lara.vik
 
-import ch.epfl.lara.smtlib.*
-import ch.epfl.lara.smtlib.Formula.*
-import ch.epfl.lara.smtlib.Term.*
+import ch.epfl.lara.vik.smtlib.*
+import ch.epfl.lara.vik.smtlib.Formula.*
+import ch.epfl.lara.vik.smtlib.Term.*
 
 /** QF_LIA scripts: the `Int` sort, numerals, `+`, `-`, `*`, comparisons,
  *  equality and `distinct` on integers, `ite` on integer terms.
