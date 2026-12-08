@@ -24,20 +24,8 @@ A run prints its seed and commit. A script depends on the seed, its index and `b
 
 ## Releasing
 
-A release is a git tag: `git tag v0.1.0 && git push origin v0.1.0`. The CI's `publish` job then signs
-and uploads the five library modules (JVM, Scala.js and Scala Native rows) to Maven Central under
-`ch.epfl.lara`, with the tag's version (sbt-ci-release; the version between tags is a snapshot and is
-never published by the CI). The artifacts are `vik`, `vik-smtlib`, `vik-egraph`, `vik-cdclt` and
-`vik-lia`, and their packages are `ch.epfl.lara.vik` and its subpackages. The API documentation is in the javadoc jars of the JVM rows only. The
-Scala.js and Scala Native rows have the same sources, and their javadoc jars are empty.
+A release is made by the [Release](.github/workflows/release.yml) workflow, run by hand on a commit whose CI passed: `gh workflow run release.yml -f version=v0.1.0`, or from the Actions tab. It tags the commit `v0.1.0`, creates the GitHub release with notes generated from the merged pull requests, and then signs and publishes the five library modules (JVM, Scala.js and Scala Native rows) to Maven Central under `ch.epfl.lara`, with the tag's version (sbt-dynver; the version between tags is a snapshot and is never published). Maven Central comes last because a published version cannot be taken back. With `-f mode=upload`, the workflow only uploads the artifacts to the [Central Portal](https://central.sonatype.com/publishing/deployments), where they can be inspected and then published or dropped, and it pushes no tag. A failed run can be run again: what the previous one did is kept.
 
-One-time setup, done once by the owner:
+The artifacts are `vik`, `vik-smtlib`, `vik-egraph`, `vik-cdclt` and `vik-lia`, and their packages are `ch.epfl.lara.vik` and its subpackages. The API documentation is in the javadoc jars of the JVM rows only. The Scala.js and Scala Native rows have the same sources, and their javadoc jars are empty.
 
-1. A [Central Portal](https://central.sonatype.com) account that can publish to the `ch.epfl.lara`
-   namespace, and a user token (Account → Generate User Token).
-2. A signing key: `gpg --gen-key`, then publish the public key
-   (`gpg --keyserver keyserver.ubuntu.com --send-keys <id>`).
-3. The four repository secrets:
-   `gh secret set SONATYPE_USERNAME` and `SONATYPE_PASSWORD` (the user token's two halves),
-   `gh secret set PGP_SECRET` (the armored key, base64 in one line:
-   `gpg --armor --export-secret-keys <id> | base64 -w0`), and `PGP_PASSPHRASE`.
+The workflow needs four secrets in the repository's `release` environment (Settings → Environments), the same as ScalaZ3's: `SONATYPE_USERNAME` and `SONATYPE_PASSWORD`, the two halves of a Central Portal user token for an account that can publish to `ch.epfl.lara`, and `PGP_SECRET` and `PGP_PASSPHRASE`, the signing key (`gpg --armor --export-secret-keys <fingerprint>`, or its base64 encoding) and its passphrase. Set each with `gh secret set <name> --env release`.

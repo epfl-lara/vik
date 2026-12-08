@@ -3,9 +3,9 @@ val scala3Version = "3.10.1"
 // In sbt 2, bare settings are common settings injected into all subprojects.
 organization := "ch.epfl.lara"
 
-// Publishing to Maven Central (through the Sonatype Central Portal): the version comes from the git
-// tag (sbt-dynver: pushing `v0.1.0` publishes 0.1.0), signing and upload are sbt-ci-release in the
-// `publish` job of the CI — see "Releasing" in CONTRIBUTING.md.
+// Publishing to Maven Central (through the Sonatype Central Portal): the version comes from the git tag (sbt-dynver:
+// the tag `v0.1.0` publishes 0.1.0), and the release workflow tags, signs and uploads — see "Releasing" in
+// CONTRIBUTING.md. sbt-ci-release brings sbt-dynver, sbt-pgp and the staging directory; its `ci-release` is unused.
 homepage := Some(uri("https://github.com/epfl-lara/vik"))
 licenses := List(License.Apache2)
 developers := List(Developer("mbovel", "Matthieu Bovel", "matthieu@bovel.net", uri("https://github.com/mbovel")))
@@ -353,6 +353,17 @@ addCommandAlias(
   "compileNative",
   "egraphNative/Test/compile; cdcltNative/Test/compile; liaNative/Test/compile; vikNative/Test/compile; " +
     "smtlibNative/Test/compile"
+)
+
+// The five modules' fifteen rows, signed and staged for the Central Portal (`sonaRelease` or `sonaUpload` then sends
+// them, see .github/workflows/release.yml). The root aggregates the JVM rows only, so `publishSigned` would miss the
+// Scala.js and Scala Native ones.
+addCommandAlias(
+  "publishSignedAll",
+  "all egraph/publishSigned cdclt/publishSigned lia/publishSigned smtlib/publishSigned vik/publishSigned " +
+    "egraphJS/publishSigned cdcltJS/publishSigned liaJS/publishSigned smtlibJS/publishSigned vikJS/publishSigned " +
+    "egraphNative/publishSigned cdcltNative/publishSigned liaNative/publishSigned smtlibNative/publishSigned " +
+    "vikNative/publishSigned"
 )
 
 // Formatting, every project: the root aggregates the five modules' JVM rows only (their JS and Native rows share
