@@ -57,7 +57,7 @@ Where bits are needed, VIK is a bit-blaster with a small SAT solver behind a sim
 ## Internals
 
 Every bit-vector term becomes an integer, and every operation becomes its arithmetic image
-(`io.bovel.vik.Lowering`). A sort `(_ BitVec n)` becomes the sort of the integers from `0` to `2ⁿ − 1`
+(`ch.epfl.lara.vik.Lowering`). A sort `(_ BitVec n)` becomes the sort of the integers from `0` to `2ⁿ − 1`
 (`Sort.IntRange` in the solver, which knows the range and nothing of the operations), and the solver
 gives that range to every term of the sort — a constant at its declaration, an
 application, a field or a read of an array when it first meets the term, the terms it makes itself among
@@ -110,11 +110,11 @@ term are equal only by an integer argument over `2ⁿ`, which branch and bound w
 | `(_ int_to_bv n) t` | `r` | `r ∈ [0, m)`, `k` unbounded: `t = r + m·k` |
 
 The parser reads bit-vector terms as they are written — the tree has them (`Term.BvApp`, `Term.Bits`) —
-and the lowering is one function of the solver, `io.bovel.vik.Lowering`: it takes a script and returns
+and the lowering is one function of the solver, `ch.epfl.lara.vik.Lowering`: it takes a script and returns
 the lowered script, declaring the constants each assertion needs and asserting their definitions before
 it, so the assertions that VIK plays are linear integer arithmetic. The player applies it before playing.
 Two ways to see it: `(get-assertions)` in a script answers with the lowered assertion stack, and
-`sbt "vik/runMain io.bovel.vik.lower file.smt2"` prints a whole file as VIK will play it. One thing there
+`sbt "vik/runMain ch.epfl.lara.vik.lower file.smt2"` prints a whole file as VIK will play it. One thing there
 is not SMT-LIB's, which has no sort for a range of the integers: a bit-vector constant is declared at
 `(_ IntRange 0 255)`, say, the range the solver holds it to.
 

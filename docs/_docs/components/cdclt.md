@@ -8,13 +8,13 @@ extraCSS:
 
 # The CDCL(T) solver
 
-A CDCL SAT solver with a theory interface: `io.bovel.cdclt`. It decides the propositional structure of the
+A CDCL SAT solver with a theory interface: `ch.epfl.lara.cdclt`. It decides the propositional structure of the
 [formulas](../theories/first-order-logic.md), and asks a theory about the atoms.
 
 ## Using it
 
 ```scala
-import io.bovel.cdclt.{Lit, Solver, Theory}
+import ch.epfl.lara.cdclt.{Lit, Solver, Theory}
 
 val solver = Solver(numVars = 3)
 solver.addClause(Lit(0), Lit(1))
@@ -44,6 +44,6 @@ restart at every conflict.
 | Learned clause minimization | ✗ | [within noise, 0.75× on pigeonhole](https://github.com/epfl-lara/vik/blob/main/bench/results/cdclt/2026-08-29-laraserver4-minimization.md) |
 | Clause deletion | ✗ | would only help the hard tail (`SEQ009`); not worth the bookkeeping yet |
 | VSIDS | ✗ | VMTF instead, as CaDiCaL and CreuSAT |
-| A budget: `solve(keepGoing)` asked at every decision, conflict, pivot, propagation and branch; `Unknown` when it says stop | ✓ | `io.bovel.vik.Solver.solve(fuel)`: deterministic work, the steps and the propagations between them weighted by their cost, `Unknown(Fuel)`; a deadline is a `keepGoing` with a clock, `Unknown(Stopped)` |
+| A budget: `solve(keepGoing)` asked at every decision, conflict, pivot, propagation and branch; `Unknown` when it says stop | ✓ | `ch.epfl.lara.vik.Solver.solve(fuel)`: deterministic work, the steps and the propagations between them weighted by their cost, `Unknown(Fuel)`; a deadline is a `keepGoing` with a clock, `Unknown(Stopped)` |
 
 Results: [cdclt benchmarks](https://github.com/epfl-lara/vik/tree/main/bench/results/cdclt).

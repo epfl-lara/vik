@@ -1,6 +1,6 @@
 # E-graph benchmarks
 
-[JMH](https://github.com/openjdk/jmh) benchmarks for `io.bovel.egraph.EGraph`, in [EGraphBench.scala](../../src/main/scala/io/bovel/bench/egraph/EGraphBench.scala).
+[JMH](https://github.com/openjdk/jmh) benchmarks for `ch.epfl.lara.egraph.EGraph`, in [EGraphBench.scala](../../src/main/scala/ch/epfl/lara/bench/egraph/EGraphBench.scala).
 
 ## Workloads
 

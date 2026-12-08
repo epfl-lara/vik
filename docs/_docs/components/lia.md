@@ -8,13 +8,13 @@ extraCSS:
 
 # The LIA solver
 
-A simplex over the integers: `io.bovel.lia`. It decides systems of bounds on linear combinations, and is
+A simplex over the integers: `ch.epfl.lara.lia`. It decides systems of bounds on linear combinations, and is
 what answers the [arithmetic](../theories/integers.md) atoms.
 
 ## Using it
 
 ```scala
-import io.bovel.lia.Solver
+import ch.epfl.lara.lia.Solver
 
 val solver = Solver()
 val x = solver.newVar()

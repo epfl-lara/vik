@@ -1,6 +1,6 @@
 # LIA solver benchmarks
 
-[JMH](https://github.com/openjdk/jmh) benchmarks for `io.bovel.lia.Solver`, in [LiaBench.scala](../../src/main/scala/io/bovel/bench/lia/LiaBench.scala).
+[JMH](https://github.com/openjdk/jmh) benchmarks for `ch.epfl.lara.lia.Solver`, in [LiaBench.scala](../../src/main/scala/ch/epfl/lara/bench/lia/LiaBench.scala).
 
 ## Workloads
 
