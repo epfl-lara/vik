@@ -6,10 +6,10 @@ organization := "io.bovel"
 // Publishing to Maven Central (through the Sonatype Central Portal): the version comes from the git
 // tag (sbt-dynver: pushing `v0.1.0` publishes 0.1.0), signing and upload are sbt-ci-release in the
 // `publish` job of the CI — see "Releasing" in CONTRIBUTING.md.
-homepage := Some(uri("https://github.com/mbovel/vik"))
+homepage := Some(uri("https://github.com/epfl-lara/vik"))
 licenses := List(License.Apache2)
 developers := List(Developer("mbovel", "Matthieu Bovel", "matthieu@bovel.net", uri("https://github.com/mbovel")))
-scmInfo := Some(ScmInfo(uri("https://github.com/mbovel/vik"), "scm:git:git@github.com:mbovel/vik.git"))
+scmInfo := Some(ScmInfo(uri("https://github.com/epfl-lara/vik"), "scm:git:git@github.com:epfl-lara/vik.git"))
 versionScheme := Some("early-semver")
 
 // Every JVM test suite runs forked with the same fixed heap on every machine, so the sbt server
@@ -411,7 +411,7 @@ lazy val root = (project in file("."))
       "-Yapi-subdirectory", // the guide at the root of the site, the API documentation under `api/`
       "-project-version",
       version.value,
-      "-source-links:github://mbovel/vik/main",
-      "-social-links:github::https://github.com/mbovel/vik"
+      "-source-links:github://epfl-lara/vik/main",
+      "-social-links:github::https://github.com/epfl-lara/vik"
     )
   )
