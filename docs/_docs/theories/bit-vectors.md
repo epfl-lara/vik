@@ -10,6 +10,8 @@ extraCSS:
 
 A bit-vector is an integer in `[0, 2ⁿ)`: the operations that are arithmetic modulo `2ⁿ` are lowered to linear integer arithmetic, where the width costs nothing, and the bitwise ones to the bits of their operands, each a Boolean the SAT solver decides, tied to the integer by one equation.
 
+SMT-LIB theory: [FixedSizeBitVectors](https://smt-lib.org/theories-FixedSizeBitVectors.shtml).
+
 **Decision procedure: yes.** The lowered problem has bounded variables, which the integer solver decides; what the bit-level operations cost is search, not completeness.
 
 ## What you can write

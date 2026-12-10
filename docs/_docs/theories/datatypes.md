@@ -1,14 +1,14 @@
 ---
-title: Sorts
+title: Datatypes
 extraJS:
   - js/snippets.js
 extraCSS:
   - css/site.css
 ---
 
-# Sorts
+# Datatypes
 
-The sorts of a script beyond the theories' own: the uninterpreted sorts of `declare-sort` (decided by [congruence closure](uninterpreted-functions.md)), the algebraic datatypes of `declare-datatype` — constructors, selectors, testers and `match`, with fields of any supported sort — and the sort parameters of SMT-LIB 2.7, which make datatypes and functions polymorphic and are compiled away. Datatypes are a construct of the language rather than a theory of the library; the decision procedure for them is the theory of this page.
+The sorts of a script beyond the theories' own: the uninterpreted sorts of `declare-sort` (decided by [congruence closure](uninterpreted-functions.md)), the algebraic datatypes of `declare-datatype` — constructors, selectors, testers and `match`, with fields of any supported sort — and the sort parameters of SMT-LIB 2.7, which make datatypes and functions polymorphic and are compiled away. Datatypes are a construct of [the language](https://smt-lib.org/language.shtml) rather than a theory of the library; the decision procedure for them is the theory of this page.
 
 **Decision procedure: yes.** Injectivity, distinctness, exhaustiveness and acyclicity together decide `QF_DT`; a sort parameter is decided as the monomorphic theory of each of its instances.
 

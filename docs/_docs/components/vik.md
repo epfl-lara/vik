@@ -10,6 +10,32 @@ extraCSS:
 
 `ch.epfl.lara.vik` plugs the parts together, starting with its own trees: the solver's term language — integers in linear normal form — that the surface language of [`ch.epfl.lara.vik.smtlib`](smtlib.md) cannot reach except through `Lowering`, one function from script to script. The lowering is the compiler: names become indices and substitutions, chained atoms become pairwise bounds, a term-level `ite` a defined constant, rational literals defined `Real` constants, [bit-vectors](../theories/bit-vectors.md) linear integer arithmetic — and what the fragment excludes is rejected here, with a message. Then the polarity-aware [simplifier](../theories/first-order-logic.md) that runs before encoding, the encoder (Tseitin, atoms, the theory combination, the lemmas of datatypes and arrays), the theories over [the e-graph](egraph.md) and [the LIA solver](lia.md) driven by [the CDCL(T) loop](cdclt.md), models, and the session that runs a script — either language, in pieces — on a solver.
 
+## Installation
+
+The solver is published as `ch.epfl.lara::vik`, which brings the other components with it. It needs Scala 3.10 or later.
+
+With [Scala CLI](https://scala-cli.virtuslab.org), at the top of a source file:
+
+```scala
+//> using dep ch.epfl.lara::vik:0.1.0
+```
+
+With [sbt](https://www.scala-sbt.org), in `build.sbt`:
+
+```scala
+libraryDependencies += "ch.epfl.lara" %% "vik" % "0.1.0"
+```
+
+With [Mill](https://mill-build.org), in a module of `build.mill`:
+
+```scala
+def mvnDeps = Seq(mvn"ch.epfl.lara::vik:0.1.0")
+```
+
+For Scala.js and Scala Native, see [Getting started](../index.md#installation).
+
+## Using it
+
 ```scala
 import ch.epfl.lara.vik.Session
 
@@ -31,9 +57,19 @@ solver.solve() // decided with the assertions of both levels
 solver.pop()   // back to what was asserted before the push
 ```
 
-`solve(fuel)` bounds the work in the units of [`:rlimit`](../tour.md#budgets) (`spent` says how much was done) and answers `Result.Unknown(Reason.Fuel)` beyond it; `solve(keepGoing)` takes the decision itself, so a deadline or a cancellation is a function you write.
-
 Sorts are values of `Sort`: `Sort.Int`, `Sort.Bool`, `Sort.Named("U")` for an uninterpreted sort or a datatype you declared, `Sort.IntRange(0, 255)` for the integers of a range. `Formula` has `Eq`, `Le`, `Pred`, the connectives and `Ite`; the companion adds `Lt`, `Ge`, `Gt`, `IntEq`, `Distinct`; the operators `===`, `!==`, `<=`, `<`, `>=`, `>`, `+`, `-`, `*` build terms and formulas as they read.
+
+## Budgets
+
+`(set-option :rlimit n)` gives each `check-sat` a fuel of `n` units of work. The work is counted, not timed, so the same script gives the same answer on every machine. What counts is the steps of the search and, by their cost, what happens between them: Boolean propagation, congruence closure, explanations, arithmetic past 64 bits. A unit is about 4 ns on the JVM.
+
+`(set-option :timeout n)` gives each `check-sat` a time of `n` milliseconds, for interactive use.
+
+Past either bound, the answer is `unknown`, and `(get-info :reason-unknown)` says `resourceout` or `timeout`.
+
+In Scala, `solve(fuel)` bounds the work in the same units (`spent` says how much was done) and answers `Result.Unknown(Reason.Fuel)` beyond it. `solve(keepGoing)` takes the decision itself, so a deadline or a cancellation is a function you write.
+
+## Models and cores
 
 A script can also ask why and what. After an `unsat`, `(get-unsat-core)` names the guilty `(assert (! ... :named n))` assertions: re-asserting just those, with the unnamed assertions, stays unsat. The core is not minimal — it is the set of named assertions the search actually used — only named assertions appear in it, it is empty when the unnamed assertions alone are unsat, and a named assertion lives and dies with the `push` level that asserted it. After a `sat`, `(get-model)` prints a `define-fun` per declared constant and function, and `(get-value (t ...))` evaluates terms under that model (a script that never asks pays nothing for models; in Scala, `solver.produceModels` says whether a `Sat` takes one). In Scala the same is `solver.unsatCore`, `solver.model()`, `model.value(term)` and `model.holds(formula)` on a [`ch.epfl.lara.vik.Solver`](https://epfl-lara.github.io/vik/api/ch/epfl/lara/vik.html), which keeps one engine across the `check-sat`s of a script: what one check learns, the next one keeps.
 
@@ -57,4 +93,26 @@ What a model holds: every declared constant, of every sort — an integer, a rat
 (get-value ((f (f a))))
 ```
 
-The corpus of SMT-LIB files that the tests play is in [corpus/](https://github.com/epfl-lara/vik/tree/main/corpus), with one test per file: it holds the instances of the benchmarks, a sample of every family of the SMT-LIB release spread over the sizes (about two thirds that VIK answers, one third that it does not, on `ignore.txt` with the reason), and the regression suites of cvc5, z3 and princess, each file keeping its origin and its licence.
+## Model check
+
+`(set-option :check-models true)`, cvc5's name for it, checks every `sat` before it is answered. The check is off by default, since it builds a model at every `sat`.
+
+```smt2
+(set-option :check-models true)
+(declare-const x Int)
+(declare-const y Int)
+(assert (< x y (+ x 2)))
+(check-sat)
+```
+
+VIK builds the model and evaluates the assertions in force, and the assumptions of a `check-sat-assuming`, twice: as VIK lowered them for its solver, and as the script wrote them, the way `get-value` evaluates a term.
+
+When an assertion is not true at either level, VIK cannot back its `sat` with a model. It answers `unknown` instead, followed by `(error "model check: ...")`, which names the assertion and its value. `(get-info :reason-unknown)` gives the same text, and there is no model to get.
+
+Such an error is a bug of VIK, never of the script: please [report it](https://github.com/epfl-lara/vik/issues). One that names a `lowered assertion` comes from the search or the model, and one that names an `assertion` from the lowering.
+
+In Scala, `Session(checkModels = true)` turns the check on, and `Solver.checkModels` does the same for the solver alone, where a failed check is an `Unknown` with the reason `Model`.
+
+## Corpus
+
+The corpus of SMT-LIB files that the tests play is in [corpus/](https://github.com/epfl-lara/vik/tree/main/corpus), with one test per file: it holds the instances of the benchmarks, a sample of every family of the SMT-LIB release spread over the sizes (about two thirds that VIK answers, one third that it does not, on `ignore.txt` with the reason), and the regression suites of cvc5, z3 and princess, each file keeping its origin and its licence. The corpus test runs with the model check on.

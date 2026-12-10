@@ -10,6 +10,8 @@ extraCSS:
 
 Linear arithmetic over the reals: the same sums and comparisons as [integer arithmetic](integers.md), with strict bounds meaning what they say.
 
+SMT-LIB theories: [Reals](https://smt-lib.org/theories-Reals.shtml) and [Reals_Ints](https://smt-lib.org/theories-Reals_Ints.shtml).
+
 **Decision procedure: yes.** The simplex decides linear real arithmetic directly — no integrality, so none of the integer page's caveat — and a disequality splits into two strict bounds, finitely.
 
 ## What you can write

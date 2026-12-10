@@ -10,6 +10,30 @@ extraCSS:
 
 A simplex over the integers: `ch.epfl.lara.vik.lia`. It decides systems of bounds on linear combinations, and is what answers the [arithmetic](../theories/integers.md) atoms.
 
+## Installation
+
+The LIA solver is published as `ch.epfl.lara::vik-lia`, and depends on no other component. It needs Scala 3.10 or later.
+
+With [Scala CLI](https://scala-cli.virtuslab.org), at the top of a source file:
+
+```scala
+//> using dep ch.epfl.lara::vik-lia:0.1.0
+```
+
+With [sbt](https://www.scala-sbt.org), in `build.sbt`:
+
+```scala
+libraryDependencies += "ch.epfl.lara" %% "vik-lia" % "0.1.0"
+```
+
+With [Mill](https://mill-build.org), in a module of `build.mill`:
+
+```scala
+def mvnDeps = Seq(mvn"ch.epfl.lara::vik-lia:0.1.0")
+```
+
+For Scala.js and Scala Native, see [Getting started](../index.md#installation).
+
 ## Using it
 
 ```scala

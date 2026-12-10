@@ -9,13 +9,11 @@ subsection:
     subsection:
       - page: theories/first-order-logic.md
       - page: theories/uninterpreted-functions.md
-      - page: theories/sorts.md
+      - page: theories/datatypes.md
       - page: theories/integers.md
       - page: theories/reals.md
       - page: theories/bit-vectors.md
       - page: theories/arrays.md
-  - title: Non-features
-    page: non-features.md
   - title: Components
     index: components/index.md
     subsection:
@@ -24,5 +22,7 @@ subsection:
       - page: components/lia.md
       - page: components/smtlib.md
       - page: components/vik.md
+  - title: Non-features
+    page: non-features.md
   - title: Evaluation
     page: evaluation.md
