@@ -6,15 +6,14 @@ extraCSS:
 
 # Components
 
-VIK is a stack of small modules, and each one is usable on its own: a tool that needs congruence closure, or
-a SAT solver with a theory of its own, or a simplex over the integers, can depend on that module alone.
+VIK is a stack of small modules, and each one is usable on its own: a tool that needs congruence closure, or a SAT solver with a theory of its own, or a simplex over the integers, can depend on that module alone.
 
 | Module | What it is | Page |
 |---|---|---|
-| `ch.epfl.lara.vik.egraph` | Congruence closure with backtracking, explanations, disequalities and rules | [The e-graph](egraph.md) |
-| `ch.epfl.lara.vik.cdclt` | A CDCL SAT solver with a theory interface | [The CDCL(T) solver](cdclt.md) |
-| `ch.epfl.lara.vik.lia` | A simplex over the integers with branch and bound | [The LIA solver](lia.md) |
-| `ch.epfl.lara.vik.smtlib` (with `smtlib.sexpr`, the reader) | SMT-LIB 2 as written: the reader, sorts, terms, formulas, in and out | [The language](smtlib.md) |
-| `ch.epfl.lara.vik` | The solver's trees and their lowering, the simplifier, the encoder, the theories, the solver and the session | [The solver](vik.md) |
+| `ch.epfl.lara.vik.egraph` | Congruence closure with backtracking, explanations, disequalities and rules | [E-graph](egraph.md) |
+| `ch.epfl.lara.vik.cdclt` | A CDCL SAT solver with a theory interface | [CDCL(T) solver](cdclt.md) |
+| `ch.epfl.lara.vik.lia` | A simplex over the integers with branch and bound | [LIA solver](lia.md) |
+| `ch.epfl.lara.vik.smtlib` (with `smtlib.sexpr`, the reader) | SMT-LIB 2 as written: the reader, sorts, terms, formulas, in and out | [SMT-LIB 2 parser and printer](smtlib.md) |
+| `ch.epfl.lara.vik` | The solver's trees and their lowering, the simplifier, the encoder, the theories, the solver and the session | [Solver](vik.md) |
 
 The [API documentation](../api/index.html) covers all of them.

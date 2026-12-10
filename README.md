@@ -1,125 +1,44 @@
 # The Verification Intermediate Kit (VIK)
 
-VIK is a minimal but reasonably fast SMT solver for the theories of uninterpreted functions (UF), algebraic data
-types (ADTs), linear arithmetic over integers and reals (LIA, LRA), extensional arrays, and bit-vectors (BV,
-lowered to integers), and their combinations. It is designed to be used as a backend for verification tools, and to be easy to understand and to modify.
+VIK is a small and reasonably fast SMT solver for quantifier-free formulas, written in Scala 3. It runs on the JVM, in the browser and as a native binary.
 
-## Design principle
+## Getting Started
 
-VIK is meant to be minimal: its codebase is small, modular and easy to understand, with clarity preferred over
-performance. It should also be verification-friendly; verifying parts of VIK is future work.
+The [Getting started](https://epfl-lara.github.io/vik/) page shows how to run VIK on an SMT-LIB script and how to use it from Scala, with Scala CLI, sbt or Mill. The [Tour](https://epfl-lara.github.io/vik/tour.html) goes through what VIK answers, one theory at a time.
 
-Performance still matters: the target is a factor of one to five of state-of-the-art solvers such as Z3 or cvc5 on
-typical instances, and ten or more on pathological ones is acceptable. Every optimization is measured before it is
-kept (see the [benchmarks](#benchmarks)), and several measured wins were dropped for readability (the feature
-tables of the [documentation site](https://epfl-lara.github.io/vik/) say which).
+## Theories
+
+VIK supports the following theories and their combinations:
+
+- [First-order logic](https://epfl-lara.github.io/vik/theories/first-order-logic.html)
+- [Uninterpreted functions](https://epfl-lara.github.io/vik/theories/uninterpreted-functions.html)
+- [Sorts](https://epfl-lara.github.io/vik/theories/sorts.html), algebraic datatypes among them
+- [Integer arithmetic](https://epfl-lara.github.io/vik/theories/integers.html)
+- [Real arithmetic](https://epfl-lara.github.io/vik/theories/reals.html)
+- [Bit-vectors](https://epfl-lara.github.io/vik/theories/bit-vectors.html)
+- [Arrays](https://epfl-lara.github.io/vik/theories/arrays.html)
 
 ## Components
 
-| Package | Description |
-|---|---|
-| `egraph` | Congruence closure with disequalities, backtracking and explanations. |
-| `cdclt` | A CDCL(T) SAT solver parameterized by theory solvers. |
-| `lia` | Linear arithmetic by simplex, with bound propagation and branch and bound. |
-| `smtlib` | SMT-LIB 2 parser and printer. |
-| `vik` | The SMT solver: terms, lowering, simplification, the theory combination, and the session that runs scripts. |
-| `playground` | Browser playgrounds for the e-graph and for SMT-LIB scripts. |
-| `docsPlayground` | The solver as a WebAssembly module for the documentation site's runnable snippets. |
-| `bench` | JMH benchmarks of every module and the comparison with other solvers. |
+Each component is a module usable on its own:
 
-## Documentation
+- [E-graph](https://epfl-lara.github.io/vik/components/egraph.html)
+- [CDCL(T) solver](https://epfl-lara.github.io/vik/components/cdclt.html)
+- [LIA solver](https://epfl-lara.github.io/vik/components/lia.html)
+- [SMT-LIB 2 parser and printer](https://epfl-lara.github.io/vik/components/smtlib.html)
+- [Solver](https://epfl-lara.github.io/vik/components/vik.html)
 
-The [documentation site](https://epfl-lara.github.io/vik/) has the guide, with SMT-LIB snippets that run in the
-browser, a page per theory ([first-order logic](https://epfl-lara.github.io/vik/theories/first-order-logic.html),
-[uninterpreted functions](https://epfl-lara.github.io/vik/theories/uninterpreted-functions.html),
-[integer arithmetic](https://epfl-lara.github.io/vik/theories/integers.html),
-[algebraic datatypes](https://epfl-lara.github.io/vik/theories/datatypes.html),
-[bit-vectors](https://epfl-lara.github.io/vik/theories/bit-vectors.html)), a page per component with its API
-and its feature tables ([the e-graph](https://epfl-lara.github.io/vik/components/egraph.html),
-[the CDCL(T) solver](https://epfl-lara.github.io/vik/components/cdclt.html),
-[the LIA solver](https://epfl-lara.github.io/vik/components/lia.html),
-[the language](https://epfl-lara.github.io/vik/components/smtlib.html),
-[the solver](https://epfl-lara.github.io/vik/components/vik.html)), the
-[evaluation](https://epfl-lara.github.io/vik/evaluation.html) against z3, cvc5, princess and SMTInterpol, and the
-[API documentation](https://epfl-lara.github.io/vik/api/index.html). Its sources are in [docs/](docs), and
-`sbt site` builds it.
+## Evaluation
 
-For usage, see [Getting started](https://epfl-lara.github.io/vik/getting-started.html): the command line, the
-Scala API, and each module on its own.
+The [evaluation](https://epfl-lara.github.io/vik/evaluation.html) measures what VIK costs against z3, cvc5, princess and SMTInterpol, as a library in a warm process and as a new process per question.
 
-## Requirements
+## API
 
-- A JDK (17 or later)
-- [sbt](https://www.scala-sbt.org/) 2
-- [Node.js](https://nodejs.org/) 24 or later, for the Scala.js tests (WebAssembly) and the playground
-- [LLVM](https://llvm.org/) with clang, for Scala Native: on the path, or `LLVM_BIN` set to its `bin` directory before starting sbt (an LLVM release unpacked in a user directory works; its clang may need `libtinfo5`, which the Ubuntu archive's package provides in user space with `LD_LIBRARY_PATH`)
+The [API documentation](https://epfl-lara.github.io/vik/api/index.html) covers the five modules.
 
-## Development
+## Contributing
 
-Subprojects: `egraph`, `cdclt`, `lia`, `vik` and `smtlib` on the JVM, the same with a `JS` suffix on Scala.js (same sources, linked to WebAssembly: Scala.js's WebAssembly backend, run by Node.js 24 or later) and with a `Native` suffix on Scala Native (same sources, compiled with clang), `smtlibutils` (the corpus, its importer and its tests, on the JVM), `playground` (the browser playgrounds, WebAssembly too), `docsPlayground` (the solver for the site's snippets), `graal` (the GraalVM native images, below) and `bench` (the benchmarks, below).
-
-```sh
-sbt compile     # the five modules on the JVM
-sbt test        # their tests
-sbt testJVM     # the same, with the corpus tests of smtlibutils
-sbt testJS      # the five modules on Scala.js (WebAssembly)
-sbt testNative  # and on Scala Native
-```
-
-The solver also builds as a GraalVM native image (`graal`, sbt-native-image), and every suite the JVM runs
-builds into an image of its own and runs there, the corpus among them — what the binary answers, not only
-that it starts. The list of suites is generated from what sbt discovers, so it cannot fall behind:
-
-```sh
-bench/graal.sh                                        # target/graal/vik, the solver as a native binary
-sbt "graal/nativeImageTest; graal/nativeImageTestRun"  # every suite as a native image, run
-```
-
-The SMT-LIB files used by the tests and the benchmarks are the corpus in [corpus/](corpus/README.md), by logic and origin (SMT-LIB releases, the 2026 submission repository, and the regression suites of cvc5, z3 and princess, with their licenses). The JVM test `CorpusTest` registers one test per file: the answers must be the file's statuses within a fuel (work counted, not timed, so the same on every machine), and the model of every `sat` must make the file's assertions true (the session's model-check mode); `corpus/ignore.txt` names the files known to fail, with the reason, and the test asks for a line to be removed when its file passes.
-
-### Benchmarks
-
-[JMH](https://github.com/openjdk/jmh) benchmarks for every module live in the `bench` subproject, with the workloads and results kept per module:
-
-```sh
-sbt "bench/Jmh/run -l"                # lists the benchmarks
-sbt "bench/Jmh/run .*EGraphBench.*"   # the benchmarks matching a regex
-```
-
-See [bench/README.md](bench/README.md) for running and result files, and [bench/results/egraph](bench/results/egraph/README.md),
-[cdclt](bench/results/cdclt/README.md), [lia](bench/results/lia/README.md), [sexpr](bench/results/sexpr/README.md),
-[smtlib](bench/results/smtlib/README.md) and [smt](bench/results/smt/README.md) (SMT-LIB instances and the comparison with
-z3, cvc5, princess and SMTInterpol, in process through their Java bindings and as separate processes) for the workloads and current results.
-
-### Documentation
-
-`sbt site` generates the documentation site in `target/unidoc`: the guide of [docs/_docs](docs/_docs) and the
-API documentation of the six modules, as one Scaladoc site. The guide's SMT-LIB snippets run in the reader's
-browser: the `docsPlayground` module is linked to WebAssembly (1.2 MB) into `docs/_assets/js/vik/`, and
-[docs/_assets/js/snippets.js](docs/_assets/js/snippets.js) gives every `smt2` block a Run button (the snippets
-are editable). Serve the output directory to read it — the WebAssembly module is fetched, so `file://` will not
-do:
-
-```sh
-sbt site
-python3 -m http.server --directory target/unidoc 8000
-```
-
-CI builds the site on every push and keeps it as the `docs` artifact. On `main`, the `pages` job publishes it at
-https://epfl-lara.github.io/vik/ through GitHub Pages, whose source in the repository's settings is "GitHub
-Actions".
-
-### Playgrounds
-
-Build them, serve the output directory, and open <http://localhost:8000/classes/index.html>: an e-graph playground
-(equalities in, the e-graph drawn) and an SMT-LIB playground (a script in, the answers and the lowered script out).
-The pages load the solver as a WebAssembly module (Scala.js's WebAssembly backend), which needs a current browser —
-Wasm GC and the `exnref` exception handling — and a server: the module fetches `main.wasm`.
-
-```sh
-sbt "playground/copyResources; playground/fastLinkJS"
-python3 -m http.server --directory target/out/sjs1/scala-3.10.1/playground 8000
-```
+[CONTRIBUTING.md](CONTRIBUTING.md) describes the packages of the repository and what building them requires, and says how to run the tests, the benchmarks, the documentation site and the playgrounds.
 
 ## References and Inspirations
 

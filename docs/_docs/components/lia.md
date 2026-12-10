@@ -1,15 +1,14 @@
 ---
-title: The LIA solver
+title: LIA solver
 extraJS:
   - js/snippets.js
 extraCSS:
   - css/site.css
 ---
 
-# The LIA solver
+# LIA solver
 
-A simplex over the integers: `ch.epfl.lara.vik.lia`. It decides systems of bounds on linear combinations, and is
-what answers the [arithmetic](../theories/integers.md) atoms.
+A simplex over the integers: `ch.epfl.lara.vik.lia`. It decides systems of bounds on linear combinations, and is what answers the [arithmetic](../theories/integers.md) atoms.
 
 ## Using it
 
@@ -27,9 +26,7 @@ solver.check()                          // Sat, Unsat(reasons) or Unknown
 solver.value(x)                         // a solution, after Sat
 ```
 
-`assertDistinct(x, c, reason)` says `x ≠ c`, decided by branching; `push()` and `pop()` frame the bounds of a
-decision level (the tableau is built once and never undone); `keepGoing` bounds the work. Every `Unsat`
-carries the reasons of the bounds that are inconsistent, which is the explanation the theory hands back.
+`assertDistinct(x, c, reason)` says `x ≠ c`, decided by branching; `push()` and `pop()` frame the bounds of a decision level (the tableau is built once and never undone); `keepGoing` bounds the work. Every `Unsat` carries the reasons of the bounds that are inconsistent, which is the explanation the theory hands back.
 
 ## What is in it
 

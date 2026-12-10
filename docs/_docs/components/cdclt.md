@@ -1,15 +1,14 @@
 ---
-title: The CDCL(T) solver
+title: CDCL(T) solver
 extraJS:
   - js/snippets.js
 extraCSS:
   - css/site.css
 ---
 
-# The CDCL(T) solver
+# CDCL(T) solver
 
-A CDCL SAT solver with a theory interface: `ch.epfl.lara.vik.cdclt`. It decides the propositional structure of the
-[formulas](../theories/first-order-logic.md), and asks a theory about the atoms.
+A CDCL SAT solver with a theory interface: `ch.epfl.lara.vik.cdclt`. It decides the propositional structure of the [formulas](../theories/first-order-logic.md), and asks a theory about the atoms.
 
 ## Using it
 
@@ -22,15 +21,9 @@ solver.addClause(Lit(0, false), Lit(2))
 solver.solve() // Sat(model) or Unsat
 ```
 
-A theory implements `assertLit`, `propagate`, `finalCheck`, `explain`, `push` and `pop`: the solver asserts
-the literals in trail order, asks it to check after every round of boolean propagation, and expects either a
-conflict — literals that cannot hold together, learned as a clause — or the literals it implies, whose
-explanation is asked for lazily. `Theory.Result.Unknown` stops the search, which is how a budget is enforced.
+A theory implements `assertLit`, `propagate`, `finalCheck`, `explain`, `push` and `pop`: the solver asserts the literals in trail order, asks it to check after every round of boolean propagation, and expects either a conflict — literals that cannot hold together, learned as a clause — or the literals it implies, whose explanation is asked for lazily. `Theory.Result.Unknown` stops the search, which is how a budget is enforced.
 
-`solve(keepGoing)` asks at every decision and conflict whether to go on, so a fuel or a deadline is a
-function you pass; `numPropagations` and `numClauseVisits` count the work between two questions, for a fuel
-that weighs it; `Solver(numVars, theory, restartInterval)` takes the Luby unit, which the tests use to
-restart at every conflict.
+`solve(keepGoing)` asks at every decision and conflict whether to go on, so a fuel or a deadline is a function you pass; `numPropagations` and `numClauseVisits` count the work between two questions, for a fuel that weighs it; `Solver(numVars, theory, restartInterval)` takes the Luby unit, which the tests use to restart at every conflict.
 
 ## What is in it
 
