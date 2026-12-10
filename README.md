@@ -8,7 +8,7 @@ The [Getting started](https://epfl-lara.github.io/vik/) page shows how to run VI
 
 ## Theories
 
-VIK supports the following theories and their combinations:
+VIK decides the following theories, and supports their combinations:
 
 - [First-order logic](https://epfl-lara.github.io/vik/theories/first-order-logic.html)
 - [Uninterpreted functions](https://epfl-lara.github.io/vik/theories/uninterpreted-functions.html)
