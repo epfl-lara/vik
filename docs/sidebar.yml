@@ -1,11 +1,9 @@
 index: index.md
 subsection:
-  - title: Introduction
-    page: index.md
   - title: Getting started
-    page: getting-started.md
-  - title: A tour of the solver
-    page: guide.md
+    page: index.md
+  - title: Tour
+    page: tour.md
   - title: Theories
     index: theories/index.md
     subsection:

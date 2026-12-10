@@ -1,17 +1,14 @@
 ---
-title: The e-graph
+title: E-graph
 extraJS:
   - js/snippets.js
 extraCSS:
   - css/site.css
 ---
 
-# The e-graph
+# E-graph
 
-Congruence closure with backtracking, explanations and disequalities: the data structure under the
-[theory of uninterpreted functions](../theories/uninterpreted-functions.md), and the one the
-[datatype rules](../theories/sorts.md) hang on. It is a module of its own — `ch.epfl.lara.vik.egraph` — with no
-dependency on the rest.
+Congruence closure with backtracking, explanations and disequalities: the data structure under the [theory of uninterpreted functions](../theories/uninterpreted-functions.md), and the one the [datatype rules](../theories/sorts.md) hang on. It is a module of its own — `ch.epfl.lara.vik.egraph` — with no dependency on the rest.
 
 ## Using it
 
@@ -32,10 +29,7 @@ eg.find(fa) == eg.find(fb) // true, by congruence
 eg.explain(fa, fb)         // ArrayBuffer(1): why they are equal
 ```
 
-`disequate(a, b, reason)` records a disequality, `conflict` reports the merge that violated one with the
-reasons that led to it, and `push()`/`pop()` frame everything so a search can undo it. `Rules` is the hook
-the datatype theory uses: callbacks when a node is added and when two classes are merged, `derive` for an
-equality with its premises, `contradiction`, and a final check.
+`disequate(a, b, reason)` records a disequality, `conflict` reports the merge that violated one with the reasons that led to it, and `push()`/`pop()` frame everything so a search can undo it. `Rules` is the hook the datatype theory uses: callbacks when a node is added and when two classes are merged, `derive` for an equality with its premises, `contradiction`, and a final check.
 
 ## What is in it
 
@@ -50,10 +44,8 @@ equality with its premises, `contradiction`, and a final check.
 | Event log and per-class atom lists for theory propagation | ✗ | 1.8× on one instance, nothing elsewhere, 85 subtle lines: removed for readability ([`6badd0f`](https://github.com/epfl-lara/vik/commit/6badd0f) → [`bf015d6`](https://github.com/epfl-lara/vik/commit/bf015d6), [measurements](https://github.com/epfl-lara/vik/blob/main/bench/results/smt/2026-08-29-laraserver4-scan.md)) |
 | Cached node hashes | ✗ | [no gain](https://github.com/epfl-lara/vik/blob/main/bench/results/egraph/2026-08-28-laraserver4-cached-hash.md) |
 | Union-tree edges as flat arrays | ✗ | [no gain](https://github.com/epfl-lara/vik/blob/main/bench/results/egraph/2026-08-28-laraserver4-flat-edges.md) |
-| Rules: callbacks on added nodes and merges, derived equalities with premises as justification, contradictions, a final check | ✓ | [docs/_docs/adt-plan.md](../adt-plan.md); the datatype theory is such a rule set |
+| Rules: callbacks on added nodes and merges, derived equalities with premises as justification, contradictions, a final check | ✓ | The datatype theory is such a rule set |
 
-The explanations follow LISA's scheme — the most recent edge below the lowest common ancestor of the union
-tree, no re-rooting — and the closure itself is the eager union-find that z3 and cvc5 use, because undoing it
-is symmetric and cheap.
+The explanations follow LISA's scheme — the most recent edge below the lowest common ancestor of the union tree, no re-rooting — and the closure itself is the eager union-find that z3 and cvc5 use, because undoing it is symmetric and cheap.
 
 Results: [egraph benchmarks](https://github.com/epfl-lara/vik/tree/main/bench/results/egraph).
