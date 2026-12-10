@@ -10,6 +10,8 @@ extraCSS:
 
 Extensional arrays: `select`, `store`, equality between arrays, constant arrays and the maps of arrays.
 
+SMT-LIB theory: [ArraysEx](https://smt-lib.org/theories-ArraysEx.shtml).
+
 **Decision procedure: yes.** The store lemmas over the finite index set decide `QF_AX` and its combinations (up to the integer page's caveat), arrays of arrays included.
 
 ## What you can write

@@ -16,10 +16,10 @@ It runs on the JVM, in the browser and as a native binary.
 
 VIK runs [SMT-LIB 2](https://smt-lib.org) scripts.
 
-With [Scala](https://www.scala-lang.org/download/) 3.10 or later:
+With [Scala](https://www.scala-lang.org/download/) 3.6 or later:
 
 ```sh
-scala run --dep ch.epfl.lara:vik_3:0.1.0 -- problem.smt2
+scala run -S 3.10 --dep ch.epfl.lara:vik_3:0.1.0 -- problem.smt2
 ```
 
 For example, with this `problem.smt2`:
@@ -112,7 +112,7 @@ VIK decides the following theories, and supports their combinations:
 
 - [First-order logic](theories/first-order-logic.md)
 - [Uninterpreted functions](theories/uninterpreted-functions.md)
-- [Sorts](theories/sorts.md), algebraic datatypes among them
+- [Datatypes](theories/datatypes.md)
 - [Integer arithmetic](theories/integers.md)
 - [Real arithmetic](theories/reals.md)
 - [Bit-vectors](theories/bit-vectors.md)

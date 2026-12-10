@@ -10,6 +10,8 @@ extraCSS:
 
 Sorts and functions you declare, of which the solver assumes nothing but congruence: equal arguments give equal results.
 
+SMT-LIB logic: [QF_UF](https://smt-lib.org/logics-all.shtml#QF_UF).
+
 **Decision procedure: yes.** Congruence closure decides `QF_UF`.
 
 ## What you can write

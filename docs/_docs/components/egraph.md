@@ -8,7 +8,31 @@ extraCSS:
 
 # E-graph
 
-Congruence closure with backtracking, explanations and disequalities: the data structure under the [theory of uninterpreted functions](../theories/uninterpreted-functions.md), and the one the [datatype rules](../theories/sorts.md) hang on. It is a module of its own — `ch.epfl.lara.vik.egraph` — with no dependency on the rest.
+Congruence closure with backtracking, explanations and disequalities: the data structure under the [theory of uninterpreted functions](../theories/uninterpreted-functions.md), and the one the [datatype rules](../theories/datatypes.md) hang on. It is a module of its own — `ch.epfl.lara.vik.egraph` — with no dependency on the rest.
+
+## Installation
+
+The e-graph is published as `ch.epfl.lara::vik-egraph`, and depends on no other component. It needs Scala 3.10 or later.
+
+With [Scala CLI](https://scala-cli.virtuslab.org), at the top of a source file:
+
+```scala
+//> using dep ch.epfl.lara::vik-egraph:0.1.0
+```
+
+With [sbt](https://www.scala-sbt.org), in `build.sbt`:
+
+```scala
+libraryDependencies += "ch.epfl.lara" %% "vik-egraph" % "0.1.0"
+```
+
+With [Mill](https://mill-build.org), in a module of `build.mill`:
+
+```scala
+def mvnDeps = Seq(mvn"ch.epfl.lara::vik-egraph:0.1.0")
+```
+
+For Scala.js and Scala Native, see [Getting started](../index.md#installation).
 
 ## Using it
 

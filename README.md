@@ -12,7 +12,7 @@ VIK decides the following theories, and supports their combinations:
 
 - [First-order logic](https://epfl-lara.github.io/vik/theories/first-order-logic.html)
 - [Uninterpreted functions](https://epfl-lara.github.io/vik/theories/uninterpreted-functions.html)
-- [Sorts](https://epfl-lara.github.io/vik/theories/sorts.html), algebraic datatypes among them
+- [Datatypes](https://epfl-lara.github.io/vik/theories/datatypes.html)
 - [Integer arithmetic](https://epfl-lara.github.io/vik/theories/integers.html)
 - [Real arithmetic](https://epfl-lara.github.io/vik/theories/reals.html)
 - [Bit-vectors](https://epfl-lara.github.io/vik/theories/bit-vectors.html)
