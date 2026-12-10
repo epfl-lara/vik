@@ -14,15 +14,13 @@ It runs on the JVM, in the browser and as a native binary.
 
 ## Command line
 
-VIK runs [SMT-LIB 2](https://smt-lib.org) scripts.
-
-With [Scala](https://www.scala-lang.org/download/) 3.6 or later:
+VIK runs [SMT-LIB 2](https://smt-lib.org) scripts. With [Scala](https://www.scala-lang.org/download/) 3.6 or later installed, the following command downloads VIK and runs it on `problem.smt2`:
 
 ```sh
 scala run -S 3.10 --dep ch.epfl.lara:vik_3:0.1.0 -- problem.smt2
 ```
 
-For example, with this `problem.smt2`:
+For example, if `problem.smt2` contains this script:
 
 ```smt2
 (declare-const x Int)
@@ -33,18 +31,18 @@ For example, with this `problem.smt2`:
 (get-model)
 ```
 
-It prints `sat` and a model:
+then the command prints `sat` and a model:
 
 ```text
 sat
 ((define-fun x () Int 4) (define-fun y () Int 6))
 ```
 
-<aside class="info"><span class="icon"></span><span>The snippets of this site run in your browser: press the <strong>play button</strong> in the corner of a block. They are editable, so change one and run it again.</span></aside>
+<aside class="info"><span class="icon"></span><span>The snippets of this site run in your browser: press the <strong>play button</strong> in the corner of a block. You can also edit a snippet and run it again.</span></aside>
 
 ## Scala API
 
-VIK is also a library: add it to a build, then call it from Scala.
+VIK can also be used as a library from Scala.
 
 ### Installation
 

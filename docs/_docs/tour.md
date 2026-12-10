@@ -8,7 +8,7 @@ extraCSS:
 
 # Tour
 
-Every script below runs in your browser: press the play button in the corner of a block. They are editable, so change one and run it again.
+Every script below runs in your browser: press the play button in the corner of a block. You can also edit a script and run it again.
 
 ## First-order logic
 
