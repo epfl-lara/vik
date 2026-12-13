@@ -32,6 +32,7 @@ import Vik.Lower.Defs
 import Vik.Lower.Reals
 import Vik.Lower.Ops
 import Vik.Lower.Unsat
+import Vik.Lower.TermModel
 import Vik.Lower.Example
 import Vik.Cpc.Check
 import Vik.Cpc.Sound

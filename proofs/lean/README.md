@@ -69,6 +69,9 @@ installs it on first use.
 - `Vik/Lower/Corr.lean`, `Vik/Lower/Unsat.lean`: each lowered node takes the
   value of its surface node (`corr`), and the end-to-end theorem
   `Trace.unsat`.
+- `Vik/Lower/TermModel.lean`: a term model of the laws of every script that
+  passes the checks (`SProblem.laws_model`), so `Trace.unsat` does not hold
+  vacuously (`Trace.unsat_model`).
 - `Vik/Lower/Bv.lean`, `Vik/Lower/Facts.lean`: bit-vector values as integers,
   the symbols the lowering mints for its rules (`modulo`, `cases`, `divide`,
   `sdivide`, `int2bv`, `smodz`, `bits`, `udiv`), their values and intervals,
@@ -103,21 +106,33 @@ certificates, with a theorem that an accepted certificate is sound.
 ## What `Trace.unsat` assumes
 
 `Trace.unsat` says that no model of the script's laws (`SProblem.Laws`)
-satisfies its assertions. That is SMT-LIB's `unsat` when two facts hold, and
-neither is proved here yet:
+satisfies its assertions. The laws are SMT-LIB's: the sorts, extensional
+arrays and functions, the definitions, and the datatypes as a term algebra.
+That is SMT-LIB's `unsat` as long as SMT-LIB's models satisfy the laws, which
+is not proved here.
 
-- **SMT-LIB's models satisfy the laws.** The laws are SMT-LIB's: the sorts,
-  extensional arrays and functions, the definitions, and the datatypes as a
-  term algebra.
-- **The laws have a model.** If they didn't, the theorem would hold
-  vacuously. The datatypes are where that can fail. Take
+The theorem does not hold vacuously: the laws of every script that passes
+`Trace.check` have a model (`TermModel.lean`, `SProblem.laws_model`), so a
+checked `unsat` says that the assertions fail in it (`Trace.unsat_model`).
+It is a term model over the rationals: the datatypes' values are their ground
+constructor terms, an uninterpreted sort has one element, an array is a finite
+update of a default array, and a function symbol's value is the code of a
+symbol with the same graph. The definitions take the values of their bodies,
+each in the model of the definitions before it.
+
+For that, `Trace.check` asks a few things of the script (`SProblem.modelOk`):
+
+- every sort is inhabited (`inhabitedOk`). In particular every datatype has a
+  ground constructor term, as SMT-LIB requires. Take
   `(declare-datatype S ((cons (hd Int) (tl S))))` with a constant of `S`: the
-  datatype has no ground term, so the laws leave `S` empty while the constant
-  is in it. `Trace.check` rejects such scripts (`SProblem.dtInhabited`): every
-  datatype must have a ground constructor term, as SMT-LIB requires.
-
-A term model of the laws (the ground constructor terms as the datatypes'
-values) would prove both.
+  laws leave `S` empty while the constant is in it, so they have no model.
+- function sorts are only the sorts of symbols, never an argument, a result,
+  an index or an element (`fnSortsOk`).
+- the datatypes are distinct sorts, with distinct symbols of the sorts SMT-LIB
+  gives them (`dtSymsOk`).
+- each definition is well-sorted, of the sort of its symbol, its nodes of
+  function sorts are constants, and it uses only the definitions before it
+  (`defsOk`). Vik exports the definitions in that order.
 
 ## Exported proofs
 
