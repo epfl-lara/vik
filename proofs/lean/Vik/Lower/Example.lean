@@ -180,4 +180,24 @@ theorem no_model3 {R U : Type} [Lean.Grind.Field R] [LE R] [LT R] [Std.IsLinearO
     · exact h4
     · exact h7)
 
+/-! ## Datatypes without a ground term
+
+`(declare-datatype S ((cons (hd Int) (tl S))))` has no ground term, so with a
+constant `x` of `S` no model satisfies its laws. The check rejects it, and
+accepts it once `S` has a `nil`. -/
+
+/-- The sorts Int, S, `cons`, `hd`, `tl`, Bool and the tester's, and the
+    symbols `cons`, `is-cons`, `hd`, `tl`, `x`, then `nil` and `is-nil` when
+    `nil` is given. -/
+def streamScript (nil : Bool) : SProblem where
+  sig := { sorts := [.int, .user, .fn [0, 1] 1, .fn [1] 0, .fn [1] 1, .bool, .fn [1] 5],
+           decls := [2, 6, 3, 4, 1] ++ (if nil then [1, 6] else []) }
+  nodes := []
+  sortOf := []
+  asserts := []
+  datatypes := [(1, [(0, 1, [2, 3])] ++ (if nil then [(5, 6, [])] else []))]
+
+example : (streamScript false).sortsOk = false := by decide
+example : (streamScript true).sortsOk = true := by decide
+
 end Vik.Lower.Example

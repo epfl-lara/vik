@@ -1508,7 +1508,44 @@ def iteFact (k : Nat) (thn : Bool) : Option Shape :=
 
 /-! ## The checks -/
 
-/-- Whether the surface sorts refer to declared sorts only. -/
+/-- The argument sorts of surface symbol `C`, if it is a function. -/
+def SProblem.fnArgs (C : Nat) : List Nat :=
+  match SP.sig.decls[C]? with
+  | some s =>
+    match SP.sig.sorts[s]? with
+    | some (.fn as _) => as
+    | _ => []
+  | none => []
+
+/-- One round of the inhabited sorts: a datatype when one of its constructors
+    takes only inhabited sorts, a function or an array sort when its result
+    is, and any other sort. -/
+def SProblem.inhabitedStep (inh : List Bool) : List Bool :=
+  (List.range SP.sig.sorts.length).map fun s =>
+    match SP.datatypes.lookup s with
+    | some cs => cs.any fun (C, _, _) => (SP.fnArgs C).all fun a => inh.getD a false
+    | none =>
+      match SP.sig.sorts[s]? with
+      | some (.fn _ r) | some (.array _ r) => inh.getD r false
+      | some _ => true
+      | none => false
+
+/-- The inhabited sorts: the rounds of `inhabitedStep` from none, as many as
+    there are sorts, which reach the fixpoint. -/
+def SProblem.inhabited : List Bool :=
+  Nat.repeat SP.inhabitedStep SP.sig.sorts.length (List.replicate SP.sig.sorts.length false)
+
+/-- Whether every datatype has a ground constructor term, as SMT-LIB requires
+    of a datatype declaration: without one, the datatype laws (`exhaust`,
+    `expand`, `smaller`) leave its domain empty while a constant of it is in
+    it, so no model satisfies them and an unsat answer would hold vacuously.
+    The parser rejects such datatypes (`Parser.wellFounded`); this makes the
+    check not depend on it. -/
+def SProblem.dtInhabited : Bool :=
+  SP.datatypes.all fun (d, _) => SP.inhabited.getD d false
+
+/-- Whether the surface sorts refer to declared sorts only, and its datatypes
+    are inhabited. -/
 def SProblem.sortsOk : Bool :=
   let n := SP.sig.sorts.length
   SP.sig.sorts.all (fun s =>
@@ -1517,9 +1554,10 @@ def SProblem.sortsOk : Bool :=
     | .array i e => i < n && e < n
     | _ => true) &&
   SP.sig.decls.all (· < n) && SP.sortOf.all (· < n) &&
-  SP.datatypes.all fun (d, cs) =>
+  (SP.datatypes.all fun (d, cs) =>
     d < n && SP.sig.sorts[d]? == some .user && cs.all fun (C, T, Ss) =>
-      C < SP.sig.decls.length && T < SP.sig.decls.length && Ss.all (· < SP.sig.decls.length)
+      C < SP.sig.decls.length && T < SP.sig.decls.length && Ss.all (· < SP.sig.decls.length)) &&
+  SP.dtInhabited
 
 /-- Whether the lowered signature extends the surface one: its sorts lowered,
     then the sorts of stores; its symbols, then the minted ones. -/

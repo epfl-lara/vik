@@ -100,6 +100,25 @@ installs it on first use.
 Each checker is a Boolean function that `decide +kernel` evaluates on concrete
 certificates, with a theorem that an accepted certificate is sound.
 
+## What `Trace.unsat` assumes
+
+`Trace.unsat` says that no model of the script's laws (`SProblem.Laws`)
+satisfies its assertions. That is SMT-LIB's `unsat` when two facts hold, and
+neither is proved here yet:
+
+- **SMT-LIB's models satisfy the laws.** The laws are SMT-LIB's: the sorts,
+  extensional arrays and functions, the definitions, and the datatypes as a
+  term algebra.
+- **The laws have a model.** If they didn't, the theorem would hold
+  vacuously. The datatypes are where that can fail. Take
+  `(declare-datatype S ((cons (hd Int) (tl S))))` with a constant of `S`: the
+  datatype has no ground term, so the laws leave `S` empty while the constant
+  is in it. `Trace.check` rejects such scripts (`SProblem.dtInhabited`): every
+  datatype must have a ground constructor term, as SMT-LIB requires.
+
+A term model of the laws (the ground constructor terms as the datatypes'
+values) would prove both.
+
 ## Exported proofs
 
 Vik gives the proof of an `unsat` as a certificate, one S-expression with no
