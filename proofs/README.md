@@ -12,7 +12,7 @@ those certificates sound. This folder holds them, one subfolder per checker:
 - [`lean/`](lean) proves them in Lean 4, with nothing beyond Lean's core
   library and its standard axioms.
 - [`src/`](src) is the sbt project `proofs`: it writes a certificate of Vik
-  (`Session.proof`) as Lean files for `lean/` to check, and the certificates
+  (`Certificates.proof`) as Lean files for `lean/` to check, and the certificates
   of a corpus (`LeanCorpus`).
 
 ## What the lemmas cover

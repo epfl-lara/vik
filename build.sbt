@@ -124,6 +124,20 @@ lazy val vik = projectMatrix
   .jsPlatform(scalaVersions = Seq(scala3Version), settings = emptyJavadoc)
   .nativePlatform(scalaVersions = Seq(scala3Version), settings = nativeRelease ++ nativeTests ++ emptyJavadoc)
 
+// The certificates of the solver's unsat answers, and their CPC proofs: subprojects `certificates` (JVM),
+// `certificatesJS` and `certificatesNative`. Out of `vik`, so that the solver alone links without them.
+lazy val certificates = projectMatrix
+  .in(file("certificates"))
+  .dependsOn(vik)
+  .settings(
+    name := "vik-certificates",
+    description := "Certificates of VIK's unsat answers, checked in Lean, and their CPC proofs",
+    libraryDependencies += "org.scalameta" %% "munit" % "1.3.6" % Test
+  )
+  .jvmPlatform(scalaVersions = Seq(scala3Version), settings = forkedTests ++ apiDocsOnly)
+  .jsPlatform(scalaVersions = Seq(scala3Version), settings = emptyJavadoc)
+  .nativePlatform(scalaVersions = Seq(scala3Version), settings = nativeTests ++ emptyJavadoc)
+
 // SMT-LIB 2 scripts: subprojects `smtlib` (JVM) and `smt2JS`.
 lazy val smtlib = projectMatrix
   .in(file("smtlib"))
@@ -199,13 +213,14 @@ lazy val jvmSuites = Seq[ProjectReference](
   lia.jvm(scala3Version),
   smtlib.jvm(scala3Version),
   vikJVM,
+  certificates.jvm(scala3Version),
   smtlibutils
 )
 
 // The corpus on disk and its importer, and the tests that play it (JVM only): forked with a fixed
 // heap, the same memory budget on every machine.
 lazy val smtlibutils = (project in file("smtlibutils"))
-  .dependsOn(vikJVM, vikJVM % "test->test")
+  .dependsOn(vikJVM, vikJVM % "test->test", certificates.jvm(scala3Version) % Test)
   .settings(
     name := "smtlibutils",
     publish / skip := true, // corpus tooling and tests, not a library
@@ -221,7 +236,7 @@ lazy val smtlibutils = (project in file("smtlibutils"))
 // What consumes Vik's proofs (JVM only): the driver that writes a certificate as Lean files for `proofs/lean`
 // to check, and the tool that writes those of a corpus (`proofs/runMain ch.epfl.lara.vik.proofs.LeanCorpus`).
 lazy val proofs = (project in file("proofs"))
-  .dependsOn(vikJVM)
+  .dependsOn(certificates.jvm(scala3Version))
   .settings(
     name := "proofs",
     publish / skip := true,
@@ -286,6 +301,7 @@ lazy val bench = project
     cdclt.jvm(scala3Version),
     lia.jvm(scala3Version),
     vik.jvm(scala3Version),
+    certificates.jvm(scala3Version),
     smtlib.jvm(scala3Version)
   )
   .settings(
@@ -324,6 +340,7 @@ lazy val cdcltJS = cdclt.js(scala3Version)
 lazy val liaJS = lia.js(scala3Version)
 lazy val vikJS = vik.js(scala3Version)
 lazy val smt2JS = smtlib.js(scala3Version)
+lazy val certificatesJS = certificates.js(scala3Version)
 egraphJS / scalaJSLinkerConfig ~=
   { _.withESFeatures(_.withUseWebAssembly(true).withESVersion(ESVersion.ES2022)).withModuleKind(ModuleKind.ESModule) }
 cdcltJS / scalaJSLinkerConfig ~=
@@ -333,6 +350,8 @@ liaJS / scalaJSLinkerConfig ~=
 vikJS / scalaJSLinkerConfig ~=
   { _.withESFeatures(_.withUseWebAssembly(true).withESVersion(ESVersion.ES2022)).withModuleKind(ModuleKind.ESModule) }
 smt2JS / scalaJSLinkerConfig ~=
+  { _.withESFeatures(_.withUseWebAssembly(true).withESVersion(ESVersion.ES2022)).withModuleKind(ModuleKind.ESModule) }
+certificatesJS / scalaJSLinkerConfig ~=
   { _.withESFeatures(_.withUseWebAssembly(true).withESVersion(ESVersion.ES2022)).withModuleKind(ModuleKind.ESModule) }
 
 // Scala Native: the same sources again, with a `Native` suffix (clang: on the path, or `LLVM_BIN`).
@@ -347,43 +366,43 @@ addCommandAlias("site", "docsAssets; unidoc")
 // Scala.js (Node.js, the WebAssembly backend) and on Scala Native (clang). `sbt test` at the root is the JVM rows.
 addCommandAlias(
   "testJVM",
-  "egraph/test; cdclt/test; lia/test; vik/test; smtlib/test; smtlibutils/test; proofs/test"
+  "egraph/test; cdclt/test; lia/test; vik/test; certificates/test; smtlib/test; smtlibutils/test; proofs/test"
 )
-addCommandAlias("testJS", "egraphJS/test; cdcltJS/test; liaJS/test; vikJS/test; smtlibJS/test")
+addCommandAlias("testJS", "egraphJS/test; cdcltJS/test; liaJS/test; vikJS/test; certificatesJS/test; smtlibJS/test")
 addCommandAlias(
   "testNative",
-  "egraphNative/test; cdcltNative/test; liaNative/test; vikNative/test; smtlibNative/test"
+  "egraphNative/test; cdcltNative/test; liaNative/test; vikNative/test; certificatesNative/test; smtlibNative/test"
 )
 
 // The same three, compiled and not run: the CI compiles in one step and runs in the next, so a red job
 // says which of the two it was, and how long each took.
 addCommandAlias(
   "compileJVM",
-  "egraph/Test/compile; cdclt/Test/compile; lia/Test/compile; vik/Test/compile; smtlib/Test/compile; " +
+  "egraph/Test/compile; cdclt/Test/compile; lia/Test/compile; vik/Test/compile; certificates/Test/compile; smtlib/Test/compile; " +
     "smtlibutils/Test/compile; proofs/Test/compile"
 )
 addCommandAlias(
   "compileJS",
-  "egraphJS/Test/compile; cdcltJS/Test/compile; liaJS/Test/compile; vikJS/Test/compile; smtlibJS/Test/compile"
+  "egraphJS/Test/compile; cdcltJS/Test/compile; liaJS/Test/compile; vikJS/Test/compile; certificatesJS/Test/compile; smtlibJS/Test/compile"
 )
 addCommandAlias(
   "compileNative",
   "egraphNative/Test/compile; cdcltNative/Test/compile; liaNative/Test/compile; vikNative/Test/compile; " +
-    "smtlibNative/Test/compile"
+    "certificatesNative/Test/compile; smtlibNative/Test/compile"
 )
 
-// The five modules' fifteen rows, signed and staged for the Central Portal (`sonaRelease` then sends them, see
+// The six modules' eighteen rows, signed and staged for the Central Portal (`sonaRelease` then sends them, see
 // .github/workflows/release.yml). The root aggregates the JVM rows only, so `publishSigned` would miss the
 // Scala.js and Scala Native ones.
 addCommandAlias(
   "publishSignedAll",
-  "all egraph/publishSigned cdclt/publishSigned lia/publishSigned smtlib/publishSigned vik/publishSigned " +
-    "egraphJS/publishSigned cdcltJS/publishSigned liaJS/publishSigned smtlibJS/publishSigned vikJS/publishSigned " +
+  "all egraph/publishSigned cdclt/publishSigned lia/publishSigned smtlib/publishSigned vik/publishSigned certificates/publishSigned " +
+    "egraphJS/publishSigned cdcltJS/publishSigned liaJS/publishSigned smtlibJS/publishSigned vikJS/publishSigned certificatesJS/publishSigned " +
     "egraphNative/publishSigned cdcltNative/publishSigned liaNative/publishSigned smtlibNative/publishSigned " +
-    "vikNative/publishSigned"
+    "vikNative/publishSigned certificatesNative/publishSigned"
 )
 
-// Formatting, every project: the root aggregates the five modules' JVM rows only (their JS and Native rows share
+// Formatting, every project: the root aggregates the six modules' JVM rows only (their JS and Native rows share
 // the sources), so the projects outside it are named. `formatCheckAll` is CI's format job.
 addCommandAlias(
   "formatAll",
@@ -403,6 +422,7 @@ lazy val root = (project in file("."))
     cdclt.jvm(scala3Version),
     lia.jvm(scala3Version),
     vik.jvm(scala3Version),
+    certificates.jvm(scala3Version),
     smtlib.jvm(scala3Version)
   )
   .settings(
@@ -413,6 +433,7 @@ lazy val root = (project in file("."))
       cdclt.jvm(scala3Version),
       lia.jvm(scala3Version),
       vik.jvm(scala3Version),
+      certificates.jvm(scala3Version),
       smtlib.jvm(scala3Version)
     ),
     ScalaUnidoc / unidoc / target := file("target/unidoc"),

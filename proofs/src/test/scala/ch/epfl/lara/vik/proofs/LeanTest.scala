@@ -1,6 +1,7 @@
 package ch.epfl.lara.vik.proofs
 
 import ch.epfl.lara.vik.{Session, Solver}
+import ch.epfl.lara.vik.certificates.Certificates
 import ch.epfl.lara.vik.smtlib.Parser
 
 /** The certificates of a few `Unsat`s, from the script to its lowering and the
@@ -15,9 +16,10 @@ class LeanTest extends munit.FunSuite:
 
   private def write(name: String, script: String): Unit =
     val session = Session(Solver(proofs = true))
+    val certificates = Certificates(session)
     val answers = session.run(Parser.parse(script))
     assertEquals(answers.lastOption, Some("unsat"))
-    val certificate = session.proof() match
+    val certificate = certificates.proof() match
       case Right(text) => text
       case Left(why) => fail(s"no proof: $why")
     for dir <- out do

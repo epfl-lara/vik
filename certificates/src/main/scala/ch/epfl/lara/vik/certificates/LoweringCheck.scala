@@ -1,4 +1,5 @@
 package ch.epfl.lara.vik
+package certificates
 
 import scala.collection.mutable.{ArrayBuffer, HashMap, HashSet}
 

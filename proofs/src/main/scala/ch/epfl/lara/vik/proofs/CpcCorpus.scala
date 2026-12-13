@@ -2,7 +2,7 @@ package ch.epfl.lara.vik.proofs
 
 import java.nio.file.Files
 
-import ch.epfl.lara.vik.Cpc
+import ch.epfl.lara.vik.certificates.Cpc
 
 /** Writes the CPC proof of each script of a corpus whose last answer is
  *  `unsat`: `proofs/runMain ch.epfl.lara.vik.proofs.CpcCorpus <corpus> <out>

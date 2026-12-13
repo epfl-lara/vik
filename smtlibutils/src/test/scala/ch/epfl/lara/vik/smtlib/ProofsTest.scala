@@ -5,6 +5,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 
 import ch.epfl.lara.vik.{Session, Solver}
+import ch.epfl.lara.vik.certificates.Certificates
 
 /** The proofs of the corpus's `unsat` answers, one test per file that the
  *  corpus test answers (not on `corpus/ignore.txt`) and that has an `unsat`
@@ -31,13 +32,14 @@ class ProofsTest extends munit.FunSuite:
           val script = Parser.parse(text)
           val deadline = Some(System.nanoTime() + budget.toNanos)
           val session = Session(Solver(proofs = true), fuel = fuel, deadline = deadline)
+          val certificates = Certificates(session)
           val errors = scala.collection.mutable.ArrayBuffer.empty[String]
           for command <- script.commands do
             // One command at a time: each proof is checked before the next command changes it.
             if session.run(Script(List(command))).contains("unsat") then
               session.solver.proof match
                 case None => errors += "an unsat without a proof"
-                case Some(_) => errors ++= session.checkProof()
+                case Some(_) => errors ++= certificates.check()
           errors.toList
         },
         budget * 2

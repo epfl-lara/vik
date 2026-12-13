@@ -2,7 +2,8 @@ package ch.epfl.lara.vik.proofs
 
 import java.nio.file.{Files, Path}
 
-import ch.epfl.lara.vik.{Cpc, Session, Solver}
+import ch.epfl.lara.vik.{Session, Solver}
+import ch.epfl.lara.vik.certificates.{Certificates, Cpc}
 import ch.epfl.lara.vik.smtlib.Parser
 
 /** The CPC proofs of a few `Unsat`s, each written to `target/cpc-export` and,
@@ -15,16 +16,17 @@ class CpcTest extends munit.FunSuite:
 
   private def check(name: String, script: String): Unit =
     val session = Session(Solver(proofs = true))
+    val certificates = Certificates(session)
     val answers = session.run(Parser.parse(script))
     assertEquals(answers.lastOption, Some("unsat"))
-    val certificate = session.proof() match
+    val certificate = certificates.proof() match
       case Right(text) => text
       case Left(why) => fail(s"no proof: $why")
     Files.writeString(out.resolve(s"$name.cert"), certificate)
     // The compact proof, and the plain one in CPC's rules only.
     for (suffix, compact) <- Seq("" -> true, "-plain" -> false) do
       val file = out.resolve(s"$name$suffix.cpc")
-      Files.writeString(file, session.cpcProof(compact).fold(why => fail(s"no CPC proof: $why"), identity))
+      Files.writeString(file, certificates.cpc(compact).fold(why => fail(s"no CPC proof: $why"), identity))
       for ethos <- sys.env.get("ETHOS"); cpc <- sys.env.get("CPC") do
         // From the repository's root or from `proofs`, as sbt forks the tests.
         val vik = Seq(Path.of("proofs", "cpc", "Vik.eo"), Path.of("cpc", "Vik.eo")).find(Files.exists(_))
@@ -34,7 +36,7 @@ class CpcTest extends munit.FunSuite:
         val text = String(p.getInputStream.readAllBytes())
         p.waitFor()
         assertEquals(text.trim.linesIterator.toList.lastOption, Some("correct"), s"$name$suffix: $text")
-    val cpc = session.cpcProof(true).fold(why => fail(s"no CPC proof: $why"), identity)
+    val cpc = certificates.cpc(true).fold(why => fail(s"no CPC proof: $why"), identity)
     Files.writeString(out.resolve(s"$name.lean"), CpcLean(certificate, cpc, s"Vik.Cpc.Exported.$name"))
 
   test("propositional"):

@@ -1,4 +1,5 @@
 package ch.epfl.lara.vik
+package certificates
 
 import scala.collection.mutable.{ArrayBuffer, HashMap, LinkedHashMap}
 
@@ -38,27 +39,7 @@ import ch.epfl.lara.vik.egraph.{App, EClassId, EConflict, EqProof}
 private[vik] object ProofExport:
 
   /** What the encoder knows of a proof. */
-  final case class Input(
-      declarations: collection.Map[String, (List[String], String)],
-      introduced: collection.Map[String, String],
-      sortOf: Term => String,
-      classTerms: collection.Map[EClassId, Term],
-      trueClass: EClassId,
-      falseClass: EClassId,
-      atoms: collection.IndexedSeq[(EClassId, EClassId) | Null],
-      liaAtoms: collection.IndexedSeq[LiaTheory.Atom | Null],
-      meanings: collection.IndexedSeq[Formula | Null],
-      trueLit: Lit,
-      unknowns: collection.Map[lia.Var, Term],
-      liaVars: Int,
-      liaForm: lia.Var => Map[lia.Var, Rational],
-      proof: cdclt.Proof,
-      datatypes: List[Datatype],
-      inputs: List[Formula],
-      simplified: collection.Map[Formula, (Formula, List[(Formula, Simplifier.Eliminations)])],
-      levels: List[(cdclt.Var, List[Formula])],
-      assumed: List[cdclt.Var]
-  )
+  type Input = ProofInput
 
   private type Rational = lia.Rational
 

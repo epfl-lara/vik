@@ -89,7 +89,7 @@ installs it on first use.
   checked by the kernel, and the same script with a `check-sat-assuming`,
   whose assumption Vik asserts under a level, and one with `let` and
   `define-fun`.
-- `Vik/Cpc/Check.lean`: a checker for Vik's CPC proofs (`Session.cpcProof`),
+- `Vik/Cpc/Check.lean`: a checker for Vik's CPC proofs (`Certificates.cpc`),
   over the script's surface terms: each step names the node it concludes,
   which the checker checks against the step's rule, from cvc5's `Cpc.eo`
   or `../cpc/Vik.eo` (`vik_lower`, `vik_rup`, `vik_uf`).
@@ -122,7 +122,7 @@ values) would prove both.
 ## Exported proofs
 
 Vik gives the proof of an `unsat` as a certificate, one S-expression with no
-Lean code (`Session.proof`):
+Lean code (`Certificates.proof`):
 
 ```
 (vik-proof 1

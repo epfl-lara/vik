@@ -2,7 +2,7 @@
 
 This is the list a proof checker proves once, written without reference to any
 checker. The rule names and the facts are those of
-`vik/src/main/scala/ch/epfl/lara/vik/LoweringCheck.scala` (`check` for the rules,
+`certificates/src/main/scala/ch/epfl/lara/vik/certificates/LoweringCheck.scala` (`check` for the rules,
 `replay` and the helpers below it for the operations). The last column names
 the Lean theorem in [`lean/`](lean).
 

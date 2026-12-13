@@ -46,11 +46,12 @@ final class Session(
   private val lowerer = Lowerer()
   private var current = initial
   private var checking = checkModels
-  // With proofs, each command's lowering is checked against a replay of it: a proof refutes the surface
-  // script only if every lowered assertion is the lowering of one, or a definition of a minted symbol.
-  private val loweringCheck = if initial.proofs then LoweringCheck() else null
-  private val loweringErrors = ArrayBuffer.empty[String]
   lowerer.tracing = initial.proofs
+
+  /** With proofs, what records each command's lowering, for the certificates of
+   *  the `unsat` answers (`vik-certificates` attaches one).
+   */
+  private[vik] var recorder: Session.Recorder | Null = null
   current.produceModels = false // a walk per sat: paid only once the commands ask (see play)
   current.checkModels = checking
 
@@ -116,15 +117,8 @@ final class Session(
     case s2.Command.CheckSatAssuming(assumptions) => checked(kept(play(lowering(c))), assumptions)
     case _ => play(lowering(c))
 
-  /** With proofs: whether each `unsat` writes its certificate at once, for
-   *  [[proof]] to return after later commands (a `pop` drops what the proof's
-   *  script is made of).
-   */
-  var keepProofs = false
-  private var lastProof: Option[Either[String, String]] = None
-
   private def kept(out: List[String]): List[String] =
-    if keepProofs && out.contains("unsat") then lastProof = Some(proofNow())
+    if recorder != null && out.contains("unsat") then recorder.nn.unsat()
     out
 
   private def asserting(c: s2.Command, formula: s2.Formula): List[String] =
@@ -180,49 +174,14 @@ final class Session(
           // What the refused command minted is not the next one's: the lowering and its check forget it,
           // with proofs or without, so that the search is the same.
           lowerer.discard()
-          if loweringCheck != null then loweringCheck.discard()
+          if recorder != null then recorder.nn.discard()
           throw e
-    if loweringCheck != null then
+    if initial.proofs then
       val made = lowerer.intros.toList
       lowerer.intros.clear()
-      // Past a failed check the checker's state is no longer the lowering's: its later errors would only echo it.
-      if loweringErrors.isEmpty then
-        for error <- loweringCheck.command(c, lowered, made) do loweringErrors += s"lowering: $error"
+      if recorder != null then recorder.nn.command(c, lowered, made)
     lowered
 
-  /** With proofs: the errors of the checks of the lowering so far, then those
-   *  of the solver's proof of its last unsat ([[Solver.checkProof]]).
-   */
-  def checkProof(): List[String] = loweringErrors.toList ++ current.checkProof()
-
-  /** With proofs: the certificate of the last `Unsat`, an S-expression from the
-   *  script the check saw to its lowering and the solver's proof of it (see
-   *  [[ProofExport]]), or why it cannot be written. Right after the check, or
-   *  at any time with [[keepProofs]]. `proofs` writes it as Lean files.
-   */
-  def proof(): Either[String, String] =
-    if keepProofs then lastProof.getOrElse(Left("no unsat"))
-    else proofNow()
-
-  /** With proofs: the proof of the last `Unsat` in CPC, cvc5's Cooperating
-   *  Proof Calculus, with the rules of `proofs/cpc/Vik.eo` ([[Cpc]]), or why it
-   *  cannot be written: [[proof]]'s certificate, translated. Compact unless
-   *  `compact` is false, which writes plain CPC, the rules of cvc5's `Cpc.eo`
-   *  only but `vik_lower`. It covers Booleans and uninterpreted functions so
-   *  far.
-   */
-  def cpcProof(compact: Boolean = true): Either[String, String] =
-    proof().flatMap { certificate =>
-      try Right(Cpc(certificate, compact))
-      catch
-        case e: Cpc.Unsupported => Left(s"no CPC proof yet: ${e.getMessage}")
-        case e: Cpc.Malformed => Left(s"malformed certificate: ${e.getMessage}")
-    }
-
-  private def proofNow(): Either[String, String] =
-    if loweringCheck == null then Left("no proofs")
-    else if loweringErrors.nonEmpty then Left(loweringErrors.head)
-    else loweringCheck.surface().flatMap(sf => current.certificate(Some(sf)))
   def assert(text: String): Unit = run(s"(assert $text)")
   def assert(formula: s2.Formula): Unit = run(s2.Script(List(s2.Command.Assert(formula))))
   // Through the lowerer, like the script commands: a `pop` drops the memo entries whose defining
@@ -439,6 +398,20 @@ final class Session(
     responses.toList
 
 object Session:
+  /** What records the commands of a session with proofs, for the certificates
+   *  of its `unsat` answers: `vik-certificates`'s `Certificates`, which replays
+   *  each lowering.
+   */
+  private[vik] trait Recorder:
+    /** Command `c` lowered to `lowered`, minting `made` on the way. */
+    def command(c: s2.Command, lowered: List[Command], made: List[Lowering.Intro]): Unit
+
+    /** The lowering refused the last command: what it minted is forgotten. */
+    def discard(): Unit
+
+    /** The last command answered `unsat`. */
+    def unsat(): Unit
+
   /** Runs a whole script in a session of its own: the responses, each
    *  `check-sat` with `fuel` steps and, when given, `timeoutMs` milliseconds,
    *  none of them past `deadline` (a `System.nanoTime` point: the budget of the

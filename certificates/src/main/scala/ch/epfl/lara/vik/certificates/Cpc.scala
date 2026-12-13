@@ -1,12 +1,13 @@
 package ch.epfl.lara.vik
+package certificates
 
 import scala.collection.mutable.{ArrayBuffer, HashMap, HashSet}
 
 import Sexp.{Atom, Lst}
 
-/** Writes a certificate of Vik (`Session.proof`, see `ProofExport`) as a proof
- *  in CPC, the Cooperating Proof Calculus of cvc5, which Ethos checks against
- *  cvc5's signature `Cpc.eo` together with `proofs/cpc/Vik.eo`.
+/** Writes a certificate of Vik (`Certificates.proof`, see `ProofExport`) as a
+ *  proof in CPC, the Cooperating Proof Calculus of cvc5, which Ethos checks
+ *  against cvc5's signature `Cpc.eo` together with `proofs/cpc/Vik.eo`.
  *
  *  The proof starts with the declarations of the script's sorts and symbols and
  *  one `assume` per assertion of the script, as written. The rest follows the

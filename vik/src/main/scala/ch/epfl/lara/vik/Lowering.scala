@@ -48,7 +48,7 @@ object Lowering:
    *  `key` is what the lowering memoizes the use by, `args` what the rule's
    *  defining assertions are made of when the key does not say it all, and
    *  `symbols` the fresh constants, in the order the rule declares them.
-   *  [[LoweringCheck]] replays the lowering against these.
+   *  `vik-certificates`'s `LoweringCheck` replays the lowering against these.
    */
   final case class Intro(kind: String, key: List[Any], args: List[Any], symbols: List[String])
 
@@ -78,7 +78,7 @@ private final class Lowerer:
       scopes.last += (() => previous.fold(map -= key)(v => map(key) = v))
 
   /** With proofs: each fresh symbol is recorded in [[intros]] with the rule
-   *  that mints it, for [[LoweringCheck]].
+   *  that mints it, for `LoweringCheck`.
    */
   var tracing = false
   val intros = ArrayBuffer.empty[Lowering.Intro]

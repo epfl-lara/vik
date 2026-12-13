@@ -2,13 +2,13 @@ package ch.epfl.lara.vik.proofs
 
 import scala.collection.mutable.ArrayBuffer
 
-import ch.epfl.lara.vik.Sexp
-import ch.epfl.lara.vik.Sexp.{Atom, Lst}
+import ch.epfl.lara.vik.certificates.Sexp
+import ch.epfl.lara.vik.certificates.Sexp.{Atom, Lst}
 
-/** Writes a certificate of Vik (`Session.proof`, see `ProofExport`) as a Lean
- *  file that `proofs/lean` checks: its sections as definitions read by `sexp%`,
- *  and the theorems that the lowered problem accepts the answer and, with the
- *  script, that no model of the script satisfies its assertions.
+/** Writes a certificate of Vik (`Certificates.proof`, see `ProofExport`) as a
+ *  Lean file that `proofs/lean` checks: its sections as definitions read by
+ *  `sexp%`, and the theorems that the lowered problem accepts the answer and,
+ *  with the script, that no model of the script satisfies its assertions.
  *
  *  The kernel checks the derived steps, their justifications, the nodes of the
  *  script and the inputs of the lowering in slices, each a theorem of its own:

@@ -7,6 +7,7 @@ import java.util.concurrent.Executors
 import scala.jdk.CollectionConverters.*
 
 import ch.epfl.lara.vik.{Session, Solver}
+import ch.epfl.lara.vik.certificates.Certificates
 import ch.epfl.lara.vik.smtlib.{Corpus, Parser}
 
 /** Runs corpus files through VIK, warm, in one JVM, and writes how long each
@@ -81,6 +82,7 @@ object CorpusRun:
         try
           val script = Parser.parse(Files.readString(path))
           val s = Session(Solver(proofs = proofs), deadline = Some(start + seconds * 1000000000L))
+          if proofs then Certificates(s) // the lowering checked as well, as a session with proofs is used
           session = s
           val responses = s.run(script)
           answers = responses.collect { case "sat" => "s"; case "unsat" => "u"; case "unknown" => "?" }.mkString

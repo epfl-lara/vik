@@ -2,10 +2,10 @@ package ch.epfl.lara.vik.proofs
 
 import scala.collection.mutable.{ArrayBuffer, HashMap}
 
-import ch.epfl.lara.vik.Sexp
-import ch.epfl.lara.vik.Sexp.{Atom, Lst}
+import ch.epfl.lara.vik.certificates.Sexp
+import ch.epfl.lara.vik.certificates.Sexp.{Atom, Lst}
 
-/** Writes a CPC proof of Vik (`Session.cpcProof`) as a Lean file that
+/** Writes a CPC proof of Vik (`Certificates.cpc`) as a Lean file that
  *  `proofs/lean` checks with `Vik.Cpc.Proof.check` (`Vik/Cpc/Check.lean`): the
  *  script, from the certificate's `script` section, the proof's terms as nodes
  *  after the script's, and its commands, each step with the node it concludes.

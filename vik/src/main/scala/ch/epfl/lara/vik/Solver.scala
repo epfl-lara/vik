@@ -303,14 +303,13 @@ final class Solver(val simplify: Boolean = true, val proofs: Boolean = false):
     if proved.nonEmpty && simplified.isEmpty then Some("a simplification without a proof")
     else proved.flatMap((in, as) => encoder.nn.checkProof(in.toSet, as.toSet))
 
-  /** The certificate of the [[proof]] of the last `Unsat`, the S-expression
-   *  that `proofs/lean` checks (see [[ProofExport]]), or why it cannot be
-   *  written.
+  /** What the certificate of the [[proof]] of the last `Unsat` is written from
+   *  (`vik-certificates` writes it), or why it cannot be written.
    */
-  def certificate(surface: Option[ProofExport.Surface] = None): Either[String, String] = (proved, simplified) match
+  private[vik] def certificateInput(): Either[String, ProofInput] = (proved, simplified) match
     case (None, _) => Left("no proof")
     case (_, None) => Left("a simplification without a proof")
-    case (Some((in, as)), Some(simplifications)) => encoder.nn.certificate(in, simplifications, as, surface)
+    case (Some((in, as)), Some(simplifications)) => Right(encoder.nn.certificateInput(in, simplifications, as))
 
   /** What the [[proof]] of the last `Unsat` refutes, taken at that solve: the
    *  assertions of the first level, and the variables of the literals assumed
@@ -1898,39 +1897,34 @@ private final class Encoder(
   )
   def proof: cdclt.Proof | Null = sat.proof
 
-  /** The certificate of [[proof]], a refutation of `inputs` with the literals
-   *  of `assumed` (see [[checkProof]]), with the script it lowers when given
-   *  (see [[ProofExport]]), or why it cannot be written.
+  /** What the certificate of [[proof]] is written from, a refutation of
+   *  `inputs` with the literals of `assumed` (see [[checkProof]]).
    */
-  def certificate(
+  private[vik] def certificateInput(
       inputs: List[Formula],
       simplified: collection.Map[Formula, (Formula, List[(Formula, Simplifier.Eliminations)])],
-      assumed: List[cdclt.Var],
-      surface: Option[ProofExport.Surface]
-  ): Either[String, String] =
-    ProofExport(
-      ProofExport.Input(
-        declarations.map { case (n, (as, r)) => (n, (as.map(SortText.of), SortText.of(r))) },
-        introduced.map((n, s) => (n, SortText.of(s))),
-        t => SortText.of(sortOf(t)),
-        classes.iterator.map((t, x) => (x, t)).toMap,
-        trueTerm,
-        falseTerm,
-        atoms,
-        liaAtoms,
-        meanings,
-        trueLit,
-        intVars.iterator.map((t, x) => (x, t)).toMap,
-        liaSolver.numVars,
-        liaSolver.form,
-        sat.proof.nn,
-        datatypes,
-        inputs,
-        simplified,
-        guards.iterator.map((v, fs) => (v, fs.toList)).toList,
-        assumed
-      ),
-      surface
+      assumed: List[cdclt.Var]
+  ): ProofInput =
+    ProofInput(
+      declarations.map { case (n, (as, r)) => (n, (as.map(SortText.of), SortText.of(r))) },
+      introduced.map((n, s) => (n, SortText.of(s))),
+      t => SortText.of(sortOf(t)),
+      classes.iterator.map((t, x) => (x, t)).toMap,
+      trueTerm,
+      falseTerm,
+      atoms,
+      liaAtoms,
+      meanings,
+      trueLit,
+      intVars.iterator.map((t, x) => (x, t)).toMap,
+      liaSolver.numVars,
+      liaSolver.form,
+      sat.proof.nn,
+      datatypes,
+      inputs,
+      simplified,
+      guards.iterator.map((v, fs) => (v, fs.toList)).toList,
+      assumed
     )
 
   /** Checks [[proof]], a refutation of `inputs` (the assertions of the first

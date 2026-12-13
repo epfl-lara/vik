@@ -5,6 +5,7 @@ import java.nio.file.{Files, Path}
 import scala.jdk.CollectionConverters.*
 
 import ch.epfl.lara.vik.{Session, Solver}
+import ch.epfl.lara.vik.certificates.Certificates
 import ch.epfl.lara.vik.smtlib.Parser
 
 /** The loop of the corpus drivers ([[LeanCorpus]], [[CpcCorpus]]): `args` are
@@ -36,11 +37,11 @@ object Corpus:
             timeoutMs = Some(seconds * 1000),
             deadline = Some(System.nanoTime + seconds * 1000000000L)
           )
-          session.keepProofs = true
+          val certificates = Certificates(session, keep = true)
           val answers = session.run(script).filter(a => a == "sat" || a == "unsat" || a == "unknown")
           if answers.lastOption != Some("unsat") then answers.lastOption.getOrElse("no answer")
           else
-            session.proof() match
+            certificates.proof() match
               case Right(certificate) => write(out, name, certificate)
               case Left(why) => s"no proof: ${why.linesIterator.nextOption().getOrElse("").take(200)}"
         catch case e: Throwable => s"error: ${e.getClass.getSimpleName}: ${String.valueOf(e.getMessage).take(200)}"
