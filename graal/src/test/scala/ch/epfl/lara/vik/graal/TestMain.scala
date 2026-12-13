@@ -13,6 +13,7 @@ import scala.concurrent.duration.Duration
 object TestMain:
   def main(args: Array[String]): Unit =
     var run = 0
+    var skipped = 0
     val failures = List.newBuilder[String]
     for suite <- Suites.all do
       val name = suite.getClass.getName.stripSuffix("$")
@@ -25,6 +26,8 @@ object TestMain:
           Await.result(test.body(), Duration.Inf)
           ()
         catch
+          // An `assume` that fails skips the test, as on the JVM.
+          case _: org.junit.AssumptionViolatedException => skipped += 1
           case error: Throwable =>
             failures += s"$name.${test.name}: ${error.getMessage}"
         // The slow tests, named: a native run that grows tells which files, not only that it did.
@@ -33,5 +36,5 @@ object TestMain:
       suite.afterAll()
     val failed = failures.result()
     for failure <- failed do println(s"X $failure")
-    println(s"native image: $run tests, ${failed.length} failed")
+    println(s"native image: $run tests, $skipped skipped, ${failed.length} failed")
     if failed.nonEmpty then sys.exit(1)
