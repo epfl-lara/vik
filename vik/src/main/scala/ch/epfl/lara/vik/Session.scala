@@ -46,6 +46,12 @@ final class Session(
   private val lowerer = Lowerer()
   private var current = initial
   private var checking = checkModels
+  lowerer.tracing = initial.proofs
+
+  /** With proofs, what records each command's lowering, for the certificates of
+   *  the `unsat` answers (`vik-certificates` attaches one).
+   */
+  private[vik] var recorder: Session.Recorder | Null = null
   current.produceModels = false // a walk per sat: paid only once the commands ask (see play)
   current.checkModels = checking
 
@@ -99,7 +105,7 @@ final class Session(
    */
   private def command(c: s2.Command): List[String] = c match
     case s2.Command.GetValue(items) =>
-      val lowered = lowerer.commands(List(c))
+      val lowered = lowering(c)
       play(lowered.init) // the declarations the lowering minted, kept whichever way the query is answered
       current.model() match
         case Some(m) =>
@@ -107,12 +113,16 @@ final class Session(
         case None => play(List(lowered.last))
     case s2.Command.Assert(f) => asserting(c, f)
     case s2.Command.AssertNamed(_, f) => asserting(c, f)
-    case s2.Command.CheckSat => checked(play(lowerer.commands(List(c))), Nil)
-    case s2.Command.CheckSatAssuming(assumptions) => checked(play(lowerer.commands(List(c))), assumptions)
-    case _ => play(lowerer.commands(List(c)))
+    case s2.Command.CheckSat => checked(kept(play(lowering(c))), Nil)
+    case s2.Command.CheckSatAssuming(assumptions) => checked(kept(play(lowering(c))), assumptions)
+    case _ => play(lowering(c))
+
+  private def kept(out: List[String]): List[String] =
+    if recorder != null && out.contains("unsat") then recorder.nn.unsat()
+    out
 
   private def asserting(c: s2.Command, formula: s2.Formula): List[String] =
-    val responses = play(lowerer.commands(List(c)))
+    val responses = play(lowering(c))
     written.last += formula // once lowered and asserted: an assertion the lowering refuses is not in force
     responses
 
@@ -155,6 +165,22 @@ final class Session(
     reason = Some(quoted(s"model check: $what"))
   private def modelError: Option[String] = failure.map(f => s"(error ${quoted(s"model check: $f")})")
   private def quoted(text: String): String = "\"" + text.replace("\"", "\"\"") + "\""
+
+  private def lowering(c: s2.Command): List[Command] =
+    val lowered =
+      try lowerer.commands(List(c))
+      catch
+        case e: Exception =>
+          // What the refused command minted is not the next one's: the lowering and its check forget it,
+          // with proofs or without, so that the search is the same.
+          lowerer.discard()
+          if recorder != null then recorder.nn.discard()
+          throw e
+    if initial.proofs then
+      val made = lowerer.intros.toList
+      lowerer.intros.clear()
+      if recorder != null then recorder.nn.command(c, lowered, made)
+    lowered
 
   def assert(text: String): Unit = run(s"(assert $text)")
   def assert(formula: s2.Formula): Unit = run(s2.Script(List(s2.Command.Assert(formula))))
@@ -276,7 +302,7 @@ final class Session(
     val produceModels = current.produceModels
     replaced += current.spent
     for ((_, n), i) <- current.statistics.zipWithIndex do replacedCounts(i) += n
-    current = Solver(simplify = current.simplify)
+    current = Solver(simplify = current.simplify, proofs = current.proofs)
     current.produceModels = produceModels
     current.checkModels = checking
 
@@ -372,6 +398,20 @@ final class Session(
     responses.toList
 
 object Session:
+  /** What records the commands of a session with proofs, for the certificates
+   *  of its `unsat` answers: `vik-certificates`'s `Certificates`, which replays
+   *  each lowering.
+   */
+  private[vik] trait Recorder:
+    /** Command `c` lowered to `lowered`, minting `made` on the way. */
+    def command(c: s2.Command, lowered: List[Command], made: List[Lowering.Intro]): Unit
+
+    /** The lowering refused the last command: what it minted is forgotten. */
+    def discard(): Unit
+
+    /** The last command answered `unsat`. */
+    def unsat(): Unit
+
   /** Runs a whole script in a session of its own: the responses, each
    *  `check-sat` with `fuel` steps and, when given, `timeoutMs` milliseconds,
    *  none of them past `deadline` (a `System.nanoTime` point: the budget of the

@@ -1,5 +1,5 @@
 # Publishes VIK to Maven Central under ch.epfl.lara, through the Central Portal: the five library modules
-# (vik, vik-smtlib, vik-egraph, vik-cdclt and vik-lia), each on the JVM, Scala.js and Scala Native.
+# (vik, vik-certificates, vik-smtlib, vik-egraph, vik-cdclt and vik-lia), each on the JVM, Scala.js and Scala Native.
 #
 # Triggered manually from the Actions UI (or `gh workflow run release.yml -f version=v0.1.0`), on the branch or
 # commit to release (usually `main`), which must have passed CI. Given a version vX.Y.Z, it:
