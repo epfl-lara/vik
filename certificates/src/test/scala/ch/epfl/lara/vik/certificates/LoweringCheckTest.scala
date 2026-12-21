@@ -121,6 +121,22 @@ class LoweringCheckTest extends munit.FunSuite:
     assertEquals(answers, List("unsat", "sat"))
     assert(certificates.proof().isLeft, certificates.proof())
 
+  test("a Boolean read through an array equality has a checked certificate"):
+    // The e-graph explains why b(j) is the store's read at j.
+    val session = Session(Solver(proofs = true))
+    val certificates = Certificates(session)
+    val answers = session.run("""
+      (declare-const a (Array Int Bool)) (declare-const b (Array Int Bool))
+      (declare-const i Int) (declare-const j Int)
+      (assert (= b (store a i true)))
+      (assert (distinct i j))
+      (assert (select a j)) (assert (not (select b j)))
+      (check-sat)
+    """)
+    assertEquals(answers, List("unsat"))
+    assertEquals(certificates.check(), Nil)
+    assert(certificates.proof().isRight, certificates.proof())
+
   test("the witnesses of extensionality over bit-vector indices check"):
     // Three arrays over a 1-bit index, pairwise different, each 0 or 1 everywhere: the witnesses must be
     // indices of the range, or the pigeonhole on 2 × 2 values would not close.

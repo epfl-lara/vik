@@ -896,28 +896,31 @@ private final class Encoder(
       case Term.Linear(terms, c) => equalOrApart(slack(terms), -c)
       case difference => equalOrApart(intVar(difference), 0)
 
-  /** Applications of the arrays the search may equate with a store: for every
-   *  application `a(i)` of an array-sorted term and every store term `s` of the
-   *  same sort, the clause `a ≠ s ∨ a(i) = s(i)` — an array equated with a
-   *  store is then read at the array's indices, where the read-over-write
-   *  lemmas of [[arrayLemmas]] say what the store holds; repeated for the
-   *  applications this makes, to a fixpoint (finite: so are the stores and the
-   *  indices). The equality `a = s` of a lemma gets no extensionality witness
-   *  (see [[assertExtensionality]]): a witness would make an application, the
-   *  application a lemma, the lemma an equality, without end.
+  /** For each read `a(i)` and each store, constant array or map `s` of the same
+   *  sort as `a`, the clause `a ≠ s ∨ a(i) = s(i)`. Repeated for the
+   *  applications this makes, to a fixpoint. The equality `a = s` of a lemma
+   *  gets no extensionality witness (see [[assertExtensionality]]): a witness
+   *  would make an application, the application a lemma, the lemma an equality,
+   *  without end.
    */
   private val applicationsDone = scala.collection.mutable.HashSet.empty[(Term.App, Term)]
   private val equatedApplications = ArrayBuffer.empty[(Term, Term)]
 
   def applicationLemmas(): Unit = if anyStore() then
+    // For a Boolean read a(i), arrayLemmas creates s(i) at every such index, witnesses
+    // included. Both reads have truth values in the e-graph, where a = s implies a(i) = s(i).
+    // Skip the whole product when every array operation has Boolean elements. In mixed
+    // problems keep the order of the atoms. Dropping just the Boolean pairs made the set
+    // and bag constraints of tip-UNSAT__MergeSort2.scala-1__0 time out.
+    if arrayOperations.forall(s => applied(sortOf(s), 1) == Sort.Bool) then return
     val done = applicationsDone // across solves: the encoder persists, a lemma is emitted once
     val equated = equatedApplications
     var more = true
     while more do
       more = false
-      val stores = arrayOperations.toList
-      val apps = if stores.isEmpty then Nil else terms.iterator.collect { case a: Term.App => a }.toList
-      for s <- stores; a <- apps do
+      val operations = arrayOperations.toList
+      val apps = terms.iterator.collect { case a: Term.App => a }.toList
+      for s <- operations; a <- apps do
         step()
         if applicable(a, s) && done.add((a, s)) then
           more = true

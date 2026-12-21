@@ -477,17 +477,17 @@ class SolverTest extends munit.FunSuite:
       assertEquals(stopped, s.Result.Unknown(s.Reason.Stopped), s"stopped at asking $n")
       assertEquals(s.solve(), s.Result.Unsat, s"after a stop at asking $n")
 
-  test("an equality an application lemma encoded first gets its witness when the problem negates it") {
-    // The first check encodes `a = (store a 1 (select a 1))` for the lemma on `(select a 0)`, with no
-    // witness; the assertion after it found the literal made, and the second check was sat.
-    assertEquals(
-      Session.run(ch.epfl.lara.vik.smtlib.Parser.parse(
-        """(declare-fun a () (Array Int Bool))
-          |(assert (select (store a 1 (select a 1)) 0)) (assert (select a 0)) (check-sat)
-          |(assert (not (= a (store a 1 (select a 1))))) (check-sat)""".stripMargin
-      )),
-      List("sat", "unsat")
-    )
+  test("an array equality gets its witness when negated after an earlier read") {
+    // For Int the application lemma on (select a 0) already encoded the array equality
+    // without a witness. For Bool the second check introduces the equality itself.
+    for element <- List("Bool", "Int") do
+      val script = s"""
+        (declare-fun a () (Array Int $element))
+        (assert (= (select (store a 1 (select a 1)) 0) (select a 0)))
+        (check-sat)
+        (assert (not (= a (store a 1 (select a 1)))))
+        (check-sat)"""
+      assertEquals(Session(checkModels = true).run(script), List("sat", "unsat"), element)
   }
 
   test("constant arrays") {
@@ -689,6 +689,34 @@ class SolverTest extends munit.FunSuite:
         "(assert (= c ((_ map or) a (store empty 3 true)))) (assert (not (select a 3))) (assert (= b ((_ map and) c ((_ map not) a))))"
       ),
       List("sat")
+    )
+  }
+
+  test("Boolean array reads through a chain of guarded set unions") {
+    // Pairing every read with every array operation exhausted the fuel on the first check.
+    // Index 1 comes from a write, index 0 first appears after the maps have been encoded.
+    val unions = (1 to 8).map { i =>
+      s"""(declare-const a$i S)
+         |(assert (=> b (= a$i ((_ map or) a${i - 1} (store empty $i true)))))""".stripMargin
+    }.mkString("\n")
+    val session = Session(fuel = 1_000_000L, checkModels = true)
+    assertEquals(
+      session.run(s"""
+        (define-sort S () (Array Int Bool))
+        (define-fun empty () S ((as const S) false))
+        (declare-const a0 S)
+        (declare-const b Bool)
+        $unions
+        (check-sat-assuming (b))
+        (push 1)
+        (assert (not (select a8 1)))
+        (check-sat-assuming (b))
+        (pop 1)
+        (assert (not (select a0 0)))
+        (check-sat-assuming (b))
+        (assert (select a8 0))
+        (check-sat-assuming (b))"""),
+      List("sat", "unsat", "sat", "unsat")
     )
   }
 
